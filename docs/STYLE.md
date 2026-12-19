@@ -18,7 +18,7 @@ Key traits:
 - **Soft hard-shadow:** a solid offset shadow in a pale lilac tint (not black) under cards and buttons, so they still feel like physical pieces.
 - **Handwritten font** (Patrick Hand) for a warm, personal, "written on a card" feel.
 - **Card stack:** the current card sits on a slightly rotated pile in lilac and blush.
-- **A faint background pattern** on every screen (§4.1). No bright confetti or sparkles (except the game-end celebration).
+- **A faint background pattern** on every screen (§4.1). No bright confetti or sparkles, except the game-end celebration and the small sage burst of a guessed card (§5.2).
 - **Color = meaning:** each team has its own color *and* icon; Guessed and Skip each have a fixed color used everywhere.
 
 Defaults:
@@ -159,6 +159,14 @@ Rules:
 - **Commit** when the card is dragged past **35% of its width** or flicked fast (speed > 0.5 px/ms). Otherwise it springs back.
 - On commit: the card flies off screen (250 ms), sound + vibration play, the next card scales in from the stack (180 ms).
 - **Input is locked during the animation**, so a double swipe can't count twice.
+- **Juicy, not noisy:** every swipe should feel satisfying, with physical motion and sound rather than visual clutter.
+  - The card below **straightens up and rises** as the top card is dragged away: it's next.
+  - On commit the stamp **slams in** (lands from a bigger size with a bounce) on the flying card.
+  - The next card **springs up** from the pile with a small overshoot; a card released too early springs back with a bounce.
+  - **Guessed** also bursts a dozen small sage dots and rings from the side the card flies to, a **"+1"** floats up from the team pill in the team color, and the pill gives a small bump.
+  - The Guessed chime **rises with the streak** of guesses in a row (§7).
+  - Skip refused on the last card (button or ← key): the card gives a short "no" shake.
+- The buttons and the keys make the card fly exactly like a swipe, so every action looks and sounds the same.
 - Mostly vertical drags are ignored (so a shaky hand during mime does nothing).
 - All thresholds live in `src/config/swipe.config.ts`.
 
@@ -185,18 +193,23 @@ Medium level: physical where it gives feedback, calm elsewhere.
 
 | Moment | Animation | Duration |
 |---|---|---|
-| Swipe commit | Card flies out with rotation | 250 ms |
-| Next card | Scales in from 94% | 180 ms |
+| Swipe commit | Card flies out with rotation, its stamp slams in | 250 ms |
+| Next card | Scales in from 94%, a little past full size, then settles | 180 ms |
+| Released too early | Springs back to the middle with a bounce | 320 ms |
+| Guessed burst | Sage dots and rings fly out and fade | 650 ms |
+| "+1" pop | Floats up from the team pill and fades; the pill bumps | 700 ms |
+| Skip refused | Short "no" shake | 300 ms |
 | Button press | Moves down 3 px, shadow disappears | 80 ms |
 | 3-2-1 countdown | Big number fades and scales in (1.3 → 1) | 1 s each |
 | Last 5 seconds | Timer ring and number turn danger red, gentle pulse each second | — |
-| Time up | Card shakes once, then the review slides up | 400 ms |
+| Time up | The review slides up with a small bounce (the Play screen leaves at once, so no card of the next turn is seen) | 400 ms |
 | Screen change | Fade + small slide | 200 ms |
 | Round end | Scores count up | 600 ms |
 | Game end | Short confetti burst in the winner's colors (pastel, not rainbow) | 1.5 s |
 | Practice hint | Hand drags card right, then left, loops | 2.4 s loop |
 
-- All durations are tokens (`--dur-fast`, `--dur-base`, `--dur-slow`).
+- All durations are tokens (`--dur-fast`, `--dur-base`, `--dur-slow`…), except the swipe's (flight, next card, spring back, burst, "+1", shake): JavaScript needs them to lock input and tidy up, so they live in `src/config/swipe.config.ts` and `CardStack` hands them to CSS.
+- Screen change: only the new screen animates; the old one goes at once, so nothing waits (the 3-2-1 keeps its full time).
 - If the phone has **"Reduce motion"** turned on (`prefers-reduced-motion`), flights and confetti are replaced by quick fades. Swiping still works.
 - Only `transform` and `opacity` are animated (smooth on cheap phones).
 
@@ -208,19 +221,19 @@ Sounds tell the other players what's happening without looking at the screen. So
 
 | Event | Sound | Vibration (Android) |
 |---|---|---|
-| Guessed | Bright two-note chime going up | 30 ms |
+| Guessed | Bright two-note chime going up; each guess in a row (no Skip in between) plays it 2 semitones higher, up to 7 steps, so the table hears the streak | 30 ms |
 | Skip | Soft short "whoop" going down | 15 ms |
 | Countdown 3-2-1 | Three soft beeps, the last one higher | — |
 | Last 5 seconds | Soft tick each second | — |
 | Time up | Low double tone (clear but not a harsh buzzer) | 300 ms |
-| Review: untick a card | Small "pop" | — |
+| Review: untick (or tick again) a card | Small "pop" | — |
 | Round end | Short three-note phrase | — |
 | Game end | Short melody | — |
 
 - **Source: generated in code** with the Web Audio API. No audio files, no licences, tiny, works offline. Can be swapped later for recorded CC0 sound files by changing only `feedback.service.ts`.
 - Practice mode plays the same Guessed / Skip sounds, so players learn them.
 - One global **Sound on/off** toggle (in the menu, saved in settings). Default: on.
-- iPhone: sounds are unlocked by the first tap on New game, Continue, Start, Tutorial or Try the controls.
+- iPhone: sounds are unlocked by the first tap anywhere in the app (in practice New game, Continue or Tutorial), so the 3-2-1 and the timer can play on their own later.
 - iPhone: the silent switch may mute web sounds. The Ready screen shows a small hint "Sound off? Check your phone's silent mode" the first time.
 - iPhone has no vibration for websites; sound carries all the feedback there.
 
@@ -232,7 +245,7 @@ Sounds tell the other players what's happening without looking at the screen. So
 |---|---|
 | Home | Full logo + "Three Rounds" in a large size. If a saved game exists, **Continue game** is the main (filled) button and **New game** is secondary; otherwise New game is the main button. Then **Tutorial** (secondary button) and **Settings** (small link). No Exit button on the web (GAMEPLAY §9). First launch: a note-style bubble "New here? Start with the Tutorial". Update banner (PWA) as a small card at the top, Home only |
 | Setup | White panels on paper: Teams (team pill, name field + player stepper − 2 +), Cards (30/40/50 chips), Packs (toggle chips with card count; adult packs in a separate collapsed group, see GAMEPLAY §3.1). No card-language choice for now (TECHNICAL §6). "Try the controls" link. Start button sticky at the bottom |
-| Ready | **The whole screen takes the team's tint** (§4.1), so everyone sees whose turn it is from across the room. "Team B starts!" on the first turn, the team pill, a large "Player 2 describes", round badge, rule in one line, cards left, the two teams' scores side by side, "18+" pill if relevant, big Start. ☰ menu top right. From M4, a one-line hint under Start: "Swipe right = guessed · left = skip" |
+| Ready | **The whole screen takes the team's tint** (§4.1), so everyone sees whose turn it is from across the room. "Team B starts!" on the first turn, the team pill, a large "Player 2 describes", round badge, rule in one line, cards left, the two teams' scores side by side, "18+" pill if relevant, big Start. ☰ menu top right. Above Start, small white pills: "Swipe right = guessed · left = skip" and, the very first time (with sound on), "Sound off? Check your phone's silent mode" (§7) |
 | Play | §5 |
 | Paused | Paper background, card face down (lilac back) with the timer ring on it showing the remaining time, the time left in words, big Continue |
 | Review | Title **"End of turn"** (never "Time's up!": that is the commercial game's name). "+7" in the team color, a one-line hint, the turn's cards as small white rows with a round ✓ toggle (sage when counted; gray and struck through when not), Confirm button sticky at the bottom. It is its own screen (the `turnSummary` phase); from M5 it slides up like a sheet |
@@ -282,5 +295,6 @@ The logo exists in **three versions**, so it stays clear at every size. The over
 | 12 | CSS approach | Plain CSS + variables | Default |
 | 13 | Motion level | Medium (§6), respects Reduce motion | Default |
 | 14 | Sounds | Generated in code (Web Audio), soft tone, toggle in menu | Default |
+| 15 | Swipe feel | Juicy: pile rises, stamp slams in, springy next card, sage burst, "+1" pop, rising chime streak (§5.2) | Confirmed |
 
 "Default" = decided by the spec, can be changed at any time without affecting other decisions.

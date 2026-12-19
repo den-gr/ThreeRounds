@@ -150,6 +150,7 @@ three-rounds/
 │   │   ├── rotation.ts           # Which team and player number plays next
 │   │   ├── random.ts             # Shuffle helper (Fisher–Yates), injectable random for tests
 │   │   ├── setup.ts              # Setup rules: available card counts, team names, default packs, can Start
+│   │   ├── streak.ts             # Guesses in a row this turn (for the rising chime, never for points)
 │   │   └── validation.ts         # Checks pack files and saved games (shared with the pack index plugin)
 │   ├── stores/
 │   │   ├── game.store.ts         # Pinia store: holds GameState + its setup, wraps core/, auto-saves
@@ -159,9 +160,11 @@ three-rounds/
 │   │   ├── packs.service.ts      # Discover, validate and load card packs
 │   │   ├── wakeLock.service.ts   # Keep screen on during a turn
 │   │   ├── feedback.service.ts   # Sounds (generated with Web Audio API) and vibration
+│   │   ├── pageVisibility.service.ts # Tells the app when the page goes to background (pause, §7.2)
 │   │   └── backGuard.service.ts  # Intercepts the browser/Android back button during a game (§5.2)
 │   ├── composables/              # Reusable Vue logic
 │   │   ├── useCountdown.ts       # Reactive countdown based on timestamps
+│   │   ├── useGameFeedback.ts    # Plays the sound/vibration of each game change (guess, skip, time up…)
 │   │   ├── useSetupForm.ts       # The Setup choices being edited, card count of the chosen packs, Start
 │   │   └── useSwipeCard.ts       # Pointer-event drag, thresholds, commit/spring-back, keyboard arrows
 │   ├── screens/                  # One component per game phase (full screen)
@@ -180,7 +183,10 @@ three-rounds/
 │   │   ├── GameMenu.vue          # ☰ menu (outside Play and Game end)
 │   │   └── ConfirmDialog.vue     # Reusable "Are you sure?" dialog (end game, 18+, new game…)
 │   ├── components/               # Small reusable UI pieces
-│   │   ├── CardStack.vue         # Pile + swipeable top card + stamps
+│   │   ├── CardStack.vue         # Pile + swipeable top card, flight of a swiped card
+│   │   ├── CardFace.vue          # A card's word, pack and Guessed/Skip stamps
+│   │   ├── GuessBurst.vue        # Sage dots bursting from a guessed card
+│   │   ├── ScorePop.vue          # "+1" floating up from the team pill
 │   │   ├── FitText.vue           # Card word auto-fit (STYLE §3)
 │   │   ├── TimerRing.vue
 │   │   ├── TeamPill.vue
@@ -200,6 +206,7 @@ three-rounds/
 │       └── base.css              # Reset + global rules (background, safe areas, touch settings)
 ├── tests/
 │   ├── core/                     # Vitest unit tests mirroring src/core/
+│   ├── composables/              # The pure rules inside composables (when a swipe counts, chime pitch)
 │   ├── services/                 # Storage (with the version check), pack loading, back guard
 │   ├── stores/                   # Game and settings stores: play, reload, resume (M2 check)
 │   ├── support/                  # Test helpers (in-memory localStorage)
@@ -362,7 +369,7 @@ One JSON file = one pack. Example `src/packs/en/movies.json`:
 ### 7.1 How
 - Two separate saved items (keys in `storage.config.ts`):
   - **game**: the whole `GameState`; deleted when a game ends or is ended from the menu.
-  - **settings**: UI language, last **non-adult** packs, number of cards, team sizes and names, sound on/off, "first launch hint seen", "practice hint seen"; kept forever. The 18+ confirmation is **never** saved.
+  - **settings**: UI language, last **non-adult** packs, the packs switched off in Settings (GAMEPLAY §9), number of cards, team sizes and names, sound on/off, "first launch hint seen", "practice hint seen", "silent-mode hint seen"; kept forever. The 18+ confirmation is **never** saved.
 - `GameState` is a plain serializable object (no classes, no functions, no `Date` objects; times as numbers in ms).
 - The game store saves the game together with the Setup choices it came from (needed for Play again). It saves on **every state change** (a synchronous Vue `watch` on the store state) and also on `visibilitychange → hidden` / `pagehide` (the last reliable moment on mobile).
 - On app start the app always opens on **Home**. If a valid saved game exists, Home shows **Continue game** as the main button; Continue restores the saved phase. **New game** with a saved game asks "Discard the current game?" first.
@@ -532,9 +539,9 @@ Build in this order. Each milestone ends with something that runs, a commit, and
 | M1 | **Core engine + tests:** `types`, `random`, `deck`, `rotation`, `engine`, `scoring` | All §9 required test cases pass, no UI yet |
 | M2 | **Data layer:** config files, i18n helper + `en.ts`, `packs.service` + 2 starter packs (≥ 60 cards each), `storage.service`, stores with auto-save | A test or a debug page can start a game, play turns, reload and resume |
 | M3 | **Game flow:** all screens (buttons, no swipe yet), menu, dialogs, back guard. Pulled forward because a game can't be played or judged without them: `useCountdown` (from M4); `tokens.css`, `base.css`, Patrick Hand, the floating-cards background, team tints and the static look of every component (`CardStack`, `FitText`, `TimerRing`, `TeamPill`, `ActionButtons`…), following `docs/design/` (from M5) | A full game can be played start to finish on a phone |
-| M4 | **Play feel:** `useSwipeCard` and the swipe stamps on `CardStack`, sounds, vibration, wake lock, pause on background, the swipe hint on Ready | Turns feel right on a real iPhone and Android phone |
-| M5 | **Motion pass:** countdown, flight and screen animations, scores counting up, confetti, the last-5-seconds pulse, reduce-motion; a final check of every screen against STYLE.md | Matches STYLE.md; **card readability test** done (STYLE §3) |
-| M6 | **Extras:** Practice mode, Tutorial, Settings, 18+ pack flow, first-launch hint | GAMEPLAY §3.1 and §8 work |
+| M4 | **Play feel:** `useSwipeCard` and the swipe stamps on `CardStack`, the "juicy" swipe effects (STYLE §5.2: pile rising, stamp slam, springy next card, sage burst, "+1" pop, rising chime streak), sounds, vibration, Sound on/off in the menu, wake lock, pause on background, the swipe and silent-mode hints on Ready. Pulled forward from M5: the 3-2-1 and last-seconds animations, and the screens fading in (the review sliding up) | Turns feel right on a real iPhone and Android phone |
+| M5 | **Motion pass:** scores counting up on Round end, the game-end confetti, a check of every animation with Reduce motion on, and a final check of every screen against STYLE.md | Matches STYLE.md; **card readability test** done (STYLE §3) |
+| M6 | **Extras:** Practice mode, Tutorial, Settings (UI language, sound, packs switched on/off), Tutorial and Settings on Home, 18+ pack flow, first-launch hint | GAMEPLAY §3.1, §8 and §9 work |
 | M7 | **PWA & release:** logo SVGs and icon exports, manifest, service worker, update banner, full manual checklist (§14.2) | Installs on both platforms, works in airplane mode, checklist passes |
 
 ### 14.1 Content

@@ -1,23 +1,125 @@
 <script setup lang="ts">
-// The card pile (STYLE §5.1): the white top card on two tilted cards (lilac, blush), with the card
-// word and its pack. Face down (lilac back) during the 3-2-1 and while paused, so nobody gets a
-// free look; the "back" slot shows something on it. The swipe is added in M4 (useSwipeCard).
-import FitText from './FitText.vue'
+// The card pile (STYLE §5): the top card on two tilted cards. The top card is swiped
+// (useSwipeCard): it follows the finger and the pile below rises, a stamp fades in, and on commit
+// the card flies off while the next one springs up (a guess also bursts into sage dots).
+// Face down during the 3-2-1 and while paused; the "back" slot shows something on it.
+import { computed, ref } from 'vue'
+import { useSwipeCard, type SwipeAction } from '@/composables/useSwipeCard'
+import {
+  BURST_MS,
+  FLY_DISTANCE_RATIO,
+  FLY_OUT_MS,
+  FLY_ROTATE_DEG,
+  NEXT_CARD_MS,
+  NUDGE_MS,
+  PX_PER_DEGREE,
+  SPRING_BACK_MS,
+} from '@/config/swipe.config'
+import CardFace from './CardFace.vue'
+import GuessBurst from './GuessBurst.vue'
 
-defineProps<{ text?: string; packName?: string; faceDown?: boolean }>()
+const props = defineProps<{
+  /** The card on top: a new id plays the "next card" animation. */
+  cardId?: string
+  text?: string
+  packName?: string
+  faceDown?: boolean
+  /** Skip is refused on the last card (GAMEPLAY §4.3). */
+  canSkip?: boolean
+}>()
+const emit = defineEmits<{ guessed: []; skip: [] }>()
+
+/** A card that was just swiped: a copy of it flies off on top of the next one. */
+interface LeavingCard {
+  key: number
+  action: SwipeAction
+  text: string
+  packName?: string
+  fromX: number
+}
+const leaving = ref<LeavingCard[]>([])
+const bursts = ref<number[]>([])
+let nextKey = 0
+
+function onCommit(action: SwipeAction, fromX: number): void {
+  const key = nextKey++
+  leaving.value.push({ key, action, text: props.text ?? '', packName: props.packName, fromX })
+  setTimeout(() => (leaving.value = leaving.value.filter((card) => card.key !== key)), FLY_OUT_MS)
+  if (action === 'guessed') {
+    bursts.value.push(key)
+    setTimeout(() => (bursts.value = bursts.value.filter((burst) => burst !== key)), BURST_MS)
+    emit('guessed')
+  } else {
+    emit('skip')
+  }
+}
+
+const { offsetX, rotation, progress, dragging, nudging, fling, handlers } = useSwipeCard({
+  enabled: () => !props.faceDown && props.text !== undefined,
+  canSkip: () => props.canSkip === true,
+  onCommit,
+})
+
+/** Guessed / Skip from the buttons: the parent calls stack.fling('guessed'). */
+defineExpose({ fling })
+
+// The swipe timings come from swipe.config.ts; CSS reads them from these variables.
+const TIMINGS = {
+  '--fly-duration': `${FLY_OUT_MS}ms`,
+  '--enter-duration': `${NEXT_CARD_MS}ms`,
+  '--spring-duration': `${SPRING_BACK_MS}ms`,
+  '--nudge-duration': `${NUDGE_MS}ms`,
+  '--burst-duration': `${BURST_MS}ms`,
+}
+const stackStyle = computed(() => ({ ...TIMINGS, '--drag-progress': Math.abs(progress.value) }))
+const topStyle = computed(() => ({
+  transform: `translateX(${offsetX.value}px) rotate(${rotation.value}deg)`,
+}))
+
+function leavingStyle(card: LeavingCard) {
+  const direction = card.action === 'guessed' ? 1 : -1
+  return {
+    '--from-x': `${card.fromX}px`,
+    '--from-rotate': `${card.fromX / PX_PER_DEGREE}deg`,
+    '--to-x': `${direction * FLY_DISTANCE_RATIO * 100}%`,
+    '--to-rotate': `${direction * FLY_ROTATE_DEG}deg`,
+  }
+}
 </script>
 
 <template>
-  <div class="card-stack">
+  <div class="card-stack" :style="stackStyle">
     <div class="under under-1" aria-hidden="true" />
     <div class="under under-2" aria-hidden="true" />
-    <div class="top" :class="{ 'face-down': faceDown }">
+    <div
+      :key="faceDown ? 'back' : cardId"
+      class="top"
+      :class="{ 'face-down': faceDown, dragging, nudging }"
+      :style="topStyle"
+      @pointerdown="handlers.onPointerDown"
+      @pointermove="handlers.onPointerMove"
+      @pointerup="handlers.onPointerUp"
+      @pointercancel="handlers.onPointerCancel"
+    >
       <slot v-if="faceDown" name="back" />
-      <template v-else>
-        <FitText :text="text ?? ''" />
-        <p v-if="packName" class="pack-name">{{ packName }}</p>
-      </template>
+      <CardFace
+        v-else
+        :text="text ?? ''"
+        :pack-name="packName"
+        :guessed-level="Math.max(0, progress)"
+        :skip-level="Math.max(0, -progress)"
+      />
     </div>
+    <div
+      v-for="card in leaving"
+      :key="card.key"
+      class="top leaving"
+      :style="leavingStyle(card)"
+      aria-hidden="true"
+    >
+      <CardFace :text="card.text" :pack-name="card.packName" :slam="card.action" />
+    </div>
+    <GuessBurst v-for="key in bursts" :key="key" />
   </div>
 </template>
 
@@ -38,9 +140,12 @@ defineProps<{ text?: string; packName?: string; faceDown?: boolean }>()
   border-radius: var(--radius-card);
 }
 
+/* As the top card is dragged away, the card below straightens up and rises: it's next. */
 .under-1 {
   background: var(--color-stack-1);
-  transform: rotate(var(--stack-1-rotate)) translateY(var(--stack-1-offset));
+  transform: rotate(calc(var(--stack-1-rotate) * (1 - var(--drag-progress))))
+    translateY(calc(var(--stack-1-offset) * (1 - var(--drag-progress))));
+  transition: transform var(--spring-duration) var(--ease-spring);
 }
 
 .under-2 {
@@ -55,21 +160,84 @@ defineProps<{ text?: string; packName?: string; faceDown?: boolean }>()
   padding: var(--space-lg) var(--space-lg) var(--space-xl);
   background: var(--color-card);
   box-shadow: var(--shadow-soft);
-  touch-action: none; /* from M4 the card is dragged: no page scroll or zoom on it */
+  cursor: grab;
+  touch-action: none; /* the card is dragged: no page scroll or zoom on it */
   user-select: none;
+  -webkit-user-select: none;
+  /* Released too early: springs back with a little bounce. A new card springs up from the pile. */
+  transition: transform var(--spring-duration) var(--ease-spring);
+  animation: card-enter var(--enter-duration) var(--ease-spring);
+}
+
+.top.dragging {
+  cursor: grabbing;
+  transition: none; /* follows the finger exactly */
 }
 
 .face-down {
   background: var(--color-stack-1);
+  cursor: default;
 }
 
-.pack-name {
-  position: absolute;
-  right: 0;
-  bottom: var(--space-md);
-  left: 0;
-  color: var(--color-ink-muted);
-  font-size: var(--font-small);
-  text-align: center;
+/* The entrance stays first in the list, so adding or removing the shake never replays it. The
+   shake moves `translate`, which adds to the card's transform instead of replacing it. */
+.top.nudging {
+  animation:
+    card-enter var(--enter-duration) var(--ease-spring),
+    nudge var(--nudge-duration) var(--ease-out);
+}
+
+.leaving {
+  pointer-events: none;
+  animation: fly var(--fly-duration) var(--ease-out) forwards;
+}
+
+@keyframes card-enter {
+  from {
+    transform: scale(var(--card-enter-scale));
+  }
+  60% {
+    transform: scale(var(--card-enter-overshoot));
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes fly {
+  from {
+    transform: translateX(var(--from-x)) rotate(var(--from-rotate));
+  }
+  to {
+    transform: translateX(var(--to-x)) rotate(var(--to-rotate));
+  }
+}
+
+@keyframes nudge {
+  25% {
+    translate: calc(-1 * var(--nudge-distance)) 0;
+  }
+  75% {
+    translate: var(--nudge-distance) 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Reduce motion (STYLE §6): no flights or bounces, a quick fade instead. Swiping still works. */
+@media (prefers-reduced-motion: reduce) {
+  .top,
+  .under-1 {
+    transition: none;
+    animation: none;
+  }
+
+  .leaving {
+    animation: fade-out var(--fly-duration) linear forwards;
+  }
 }
 </style>

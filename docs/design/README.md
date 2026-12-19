@@ -17,7 +17,7 @@
 | Floating cards background: seamless SVG tile ≈ 240 × 240 px, card outlines only, used as CSS `mask-image` | `src/assets/backgrounds/floating-cards.svg` | M3 (done, pulled forward from M5) | STYLE §4.1 |
 | Logo masters: full, simplified, mini. Plain SVG with **the "3" converted to paths** (so it doesn't depend on the font) and the round icons copied from Tabler's outline SVGs (`messages`, `message`, `hand-stop`, `check`) | `public/logo-full.svg`, `public/logo-simple.svg`, `public/logo-mini.svg` | M7 | STYLE §9 |
 | App icons exported from the masters on a `#F6EEF0` background: 512 (full), 192 (simplified), maskable 512 (full, with safe-zone padding), Apple touch 180 (simplified), favicon 32 (mini) + favicon SVG | `public/icons/` | M7 | STYLE §9, TECHNICAL §8.1 |
-| Generated sounds (notes, waveform, length, volume) matching the prototype | `src/config/sounds.config.ts` | M4 | STYLE §7 |
+| Generated sounds (notes, waveform, length, volume) matching the prototype | `src/config/sounds.config.ts` | M4 (done) | STYLE §7 |
 
 The prototype's sound recipes, swipe thresholds and timings are a good starting point, but **the final values live in `src/config/`**, not copied from this page.
 

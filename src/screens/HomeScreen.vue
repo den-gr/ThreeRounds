@@ -33,7 +33,7 @@ function discardAndSetUp(): void {
       <BaseButton @click="store.dismissOutdatedNote()">{{ t('common.ok') }}</BaseButton>
     </div>
 
-    <div class="screen-actions">
+    <div class="screen-actions home-actions">
       <BaseButton v-if="store.canContinue" variant="primary" @click="store.continueGame()">
         {{ t('home.continueGame') }}
       </BaseButton>
@@ -55,11 +55,16 @@ function discardAndSetUp(): void {
 </template>
 
 <style scoped>
-/* Sits in the upper part of the screen; the buttons stay in the thumb zone at the bottom. */
+/* Centred in the space above the buttons. */
 .app-name {
   margin-block: auto;
   font-size: var(--font-hero);
   line-height: var(--line-height-card);
   text-align: center;
+}
+
+/* In the thumb zone, but lifted off the bottom edge so they don't feel pushed out of the screen. */
+.home-actions {
+  margin-bottom: var(--space-home-bottom);
 }
 </style>

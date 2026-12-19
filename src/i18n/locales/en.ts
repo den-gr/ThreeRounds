@@ -69,6 +69,9 @@ export const en = {
     home: 'Home',
     homeHint: 'The game stays saved',
     endGame: 'End game',
+    /** The sound switch shows its current state. */
+    soundOn: 'Sound on',
+    soundOff: 'Sound off',
   },
   endGame: {
     title: 'End this game?',
@@ -87,11 +90,15 @@ export const en = {
     timeLeft: { one: '{count} second left', other: '{count} seconds left' },
     skip: 'Skip',
     guessed: 'Guessed',
+    /** Floats up from the team pill on each guess. */
+    plusOne: '+1',
   },
   ready: {
     starts: '{team} starts!',
     describes: 'Player {player} describes',
     cardsLeft: { one: '{count} card left', other: '{count} cards left' },
+    swipeHint: 'Swipe right = guessed · left = skip',
+    silentHint: "Sound off? Check your phone's silent mode",
     start: 'Start',
   },
   paused: {

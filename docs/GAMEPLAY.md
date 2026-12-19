@@ -32,7 +32,7 @@ Two teams play on one phone, passing it around. A deck of cards (words or names)
 | Setting | Options | Default |
 |---|---|---|
 | Card language | Not shown in setup for now: always the UI language, or English if that language has no packs (TECHNICAL §6) | UI language, else English |
-| Card packs | One or more packs of the card language | Last used **non-adult** packs, else all non-adult packs of that language |
+| Card packs | One or more packs of the card language that are switched on in Settings (§9) | Last used **non-adult** packs, else all non-adult packs switched on |
 | Number of cards | 30 / 40 / 50 | Last used, else **40** |
 | Players in Team A | 2–8 | Last used, else 2 |
 | Players in Team B | 2–8 | Last used, else 2 |
@@ -152,7 +152,7 @@ A free sandbox where every player can learn to swipe before playing. The phone i
   - live counters "Guessed 4 · Skipped 2" and a **Reset** button,
   - a big **Done** button.
 - **No limits:** no timer, no score, no rounds. Cards loop forever.
-- **Cards:** from the non-adult packs of the card language (the UI language, else English). When opened during a game, the cards of the current game's deck are **excluded**, so practising never reveals upcoming cards.
+- **Cards:** from the non-adult packs of the card language (the UI language, else English) that are switched on in Settings. When opened during a game, the cards of the current game's deck are **excluded**, so practising never reveals upcoming cards.
 - **No effect on the game:** practice never reads or writes the saved game. Closing practice returns to exactly the screen it was opened from.
 - **First launch:** the first time the app is opened, Home suggests "New here? Start with the Tutorial" (shown once, remembered in settings).
 
@@ -188,7 +188,7 @@ flowchart TD
 | Home | (app screen) | Logo, **Continue game** (main button, only if a saved game exists), **New game**, **Tutorial**, **Settings**. If a saved game was deleted because the app was updated, a one-time note says so (TECHNICAL §7.1) |
 | Tutorial | (overlay) | The short rules: teams and turns, the three round rules, swipe directions, "a guess counts only before 0", how the review works. At the bottom a **Try the controls** button opens Practice (§8) |
 | Practice | (overlay) | §8 |
-| Settings | (overlay) | UI language, Sound on/off |
+| Settings | (overlay) | **UI language** (a list of the supported languages; English only for now, others appear when added). **Sound on/off**. **Card packs**: a switch per pack of the card language; only switched-on packs are offered in Setup and Practice. At least one pack stays on. A pack added later starts switched on. 18+ packs aren't listed: they always go through the confirmation in Setup (§3.1) |
 | Setup | (app screen) | Everything the players choose for a new game (§3): card packs, number of cards, players per team, team names. Plus Try the controls and Start |
 | Ready | `turnReady` | Team, player number, round rule, cards left, scores, "18+" marker if relevant, Start |
 | Play | `turnPlay` | 3-2-1 countdown, then swipeable card stack, timer, round rule, Skip / Guessed buttons |
@@ -227,3 +227,4 @@ flowchart TD
 | 12 | Practice mode | Unlimited sandbox with the real controls; never touches the saved game; never shows the current game's cards |
 | 13 | Adult packs | Marked in the pack file, hidden and never pre-selected, confirmation every new setup; kept on Play again (§3.1) |
 | 14 | Ending | "End game" deletes the game; "Home"/Back keeps it saved for Continue |
+| 15 | Packs in Settings | Settings switches packs on/off; Setup offers only the switched-on ones and still picks per game. 18+ packs stay out of Settings |

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Timer (STYLE §5.1): a white circle with a ring in the team's color that empties as time runs
-// out, and the seconds inside. In the last seconds both turn danger red (GAMEPLAY §4.3).
+// out, and the seconds inside. In the last seconds both turn danger red and the number beats
+// (GAMEPLAY §4.3).
 import { computed } from 'vue'
 import type { TeamIndex } from '@/core/types'
 import { t } from '@/i18n'
@@ -45,7 +46,8 @@ const emptied = computed(() => FULL * (1 - Math.min(1, Math.max(0, props.fractio
         :transform="`rotate(-90 ${CENTER} ${CENTER})`"
       />
     </svg>
-    <span class="seconds" aria-hidden="true">{{ seconds }}</span>
+    <!-- A new element each second, so the beat of the last seconds restarts every time. -->
+    <span :key="seconds" class="seconds" aria-hidden="true">{{ seconds }}</span>
   </span>
 </template>
 
@@ -81,6 +83,7 @@ svg {
 
 .seconds {
   position: relative;
+  display: inline-block; /* so it can scale */
 }
 
 .warning .ring {
@@ -89,5 +92,19 @@ svg {
 
 .warning .seconds {
   color: var(--color-danger);
+  animation: beat var(--dur-pulse) var(--ease-out);
+}
+
+/* The last seconds: the number gives a gentle beat each second (STYLE §6). */
+@keyframes beat {
+  30% {
+    transform: scale(var(--timer-pulse-scale));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .warning .seconds {
+    animation: none;
+  }
 }
 </style>

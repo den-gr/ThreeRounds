@@ -12,6 +12,7 @@ import { cleanTeamName, isValidPlayerCount } from '@/core/setup'
 import type { GameSetup, Team } from '@/core/types'
 import { isRecord } from '@/core/validation'
 import { setLocale, t } from '@/i18n'
+import { setSoundEnabled } from '@/services/feedback.service'
 import { findPack } from '@/services/packs.service'
 import { loadSettings, saveSettings } from '@/services/storage.service'
 
@@ -25,6 +26,8 @@ export interface AppSettings {
   soundOn: boolean
   firstLaunchHintSeen: boolean
   practiceHintSeen: boolean
+  /** "Sound off? Check your phone's silent mode" on the Ready screen, shown once (STYLE §7). */
+  silentHintSeen: boolean
 }
 
 export function defaultSettings(): AppSettings {
@@ -39,6 +42,7 @@ export function defaultSettings(): AppSettings {
     soundOn: true,
     firstLaunchHintSeen: false,
     practiceHintSeen: false,
+    silentHintSeen: false,
   }
 }
 
@@ -75,6 +79,7 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     soundOn: bool(raw.soundOn, defaults.soundOn),
     firstLaunchHintSeen: bool(raw.firstLaunchHintSeen, defaults.firstLaunchHintSeen),
     practiceHintSeen: bool(raw.practiceHintSeen, defaults.practiceHintSeen),
+    silentHintSeen: bool(raw.silentHintSeen, defaults.silentHintSeen),
   }
 }
 
@@ -82,6 +87,7 @@ export const useSettingsStore = defineStore('settings', () => {
   // State. Components read it; only the actions below change it.
   const settings = ref<AppSettings>(sanitizeSettings(loadSettings()))
   setLocale(settings.value.uiLocale)
+  setSoundEnabled(settings.value.soundOn)
 
   // Save every change right away ('sync'), so nothing is lost if the page closes.
   watch(settings, (value) => saveSettings(value), { deep: true, flush: 'sync' })
@@ -97,6 +103,7 @@ export const useSettingsStore = defineStore('settings', () => {
 
   function setSoundOn(on: boolean): void {
     update({ soundOn: on })
+    setSoundEnabled(on)
   }
 
   /** Remembers the choices of a game that starts, for the next Setup (adult packs left out). */
@@ -116,6 +123,10 @@ export const useSettingsStore = defineStore('settings', () => {
     update({ practiceHintSeen: true })
   }
 
+  function markSilentHintSeen(): void {
+    update({ silentHintSeen: true })
+  }
+
   return {
     settings,
     setUiLocale,
@@ -123,5 +134,6 @@ export const useSettingsStore = defineStore('settings', () => {
     rememberSetup,
     markFirstLaunchHintSeen,
     markPracticeHintSeen,
+    markSilentHintSeen,
   }
 })

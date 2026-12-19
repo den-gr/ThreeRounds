@@ -1,9 +1,11 @@
 <script setup lang="ts">
 // Root component (TECHNICAL §5): shows the screen for the app screen or game phase, with the ☰
 // menu and the dialogs on top, and turns the Back button into "Leave game?" during a game (§5.2).
+// Also plays the game's sounds and pauses a turn when the page goes to the background (§7.2).
 import { IconMenu2 } from '@tabler/icons-vue'
-import { computed, ref, watch, type Component } from 'vue'
+import { computed, onUnmounted, ref, watch, type Component } from 'vue'
 import BaseButton from '@/components/BaseButton.vue'
+import { useGameFeedback } from '@/composables/useGameFeedback'
 import type { GamePhase } from '@/core/types'
 import { t } from '@/i18n'
 import ConfirmDialog from '@/overlays/ConfirmDialog.vue'
@@ -17,9 +19,16 @@ import TurnPlayScreen from '@/screens/TurnPlayScreen.vue'
 import TurnReadyScreen from '@/screens/TurnReadyScreen.vue'
 import TurnSummaryScreen from '@/screens/TurnSummaryScreen.vue'
 import { armBackGuard, disarmBackGuard } from '@/services/backGuard.service'
+import { onPageHidden } from '@/services/pageVisibility.service'
 import { useGameStore } from '@/stores/game.store'
 
 const store = useGameStore()
+useGameFeedback()
+
+// Screen locked or another app: a running turn pauses and keeps its time; during the 3-2-1 it goes
+// back to Ready (TECHNICAL §7.2).
+const stopListening = onPageHidden(() => store.pauseTurn())
+onUnmounted(stopListening)
 
 const PHASE_SCREENS: Record<GamePhase, Component> = {
   turnReady: TurnReadyScreen,
@@ -46,6 +55,11 @@ const backgroundTeam = computed(() => {
   if (game?.phase === 'gameEnd' && store.winner !== 'draw') return store.winner
   return null
 })
+
+/** Every new screen fades in; the review slides up like a sheet after the turn (STYLE §6). */
+const screenTransition = computed(() =>
+  store.screen === 'game' && store.game?.phase === 'turnSummary' ? 'sheet' : 'screen',
+)
 
 /** Hidden during Play so nobody opens it by mistake, and after the game (it has its own Home). */
 const showMenuButton = computed(() => {
@@ -113,7 +127,11 @@ function endGame(): void {
     </BaseButton>
   </header>
 
-  <component :is="currentScreen" />
+  <!-- Only the new screen animates: the old one goes at once, so nothing waits (the 3-2-1 keeps
+       its full time) and no card of the next turn shows while the Play screen leaves. -->
+  <Transition :name="screenTransition">
+    <component :is="currentScreen" />
+  </Transition>
 
   <GameMenu v-if="menuOpen" @close="menuOpen = false" @home="leaveGame" @end-game="askEndGame" />
   <ConfirmDialog
@@ -142,5 +160,43 @@ function endGame(): void {
   display: flex;
   justify-content: flex-end;
   margin-bottom: var(--space-sm);
+}
+
+.screen-enter-active {
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+}
+
+.sheet-enter-active {
+  transition:
+    opacity var(--dur-sheet) var(--ease-out),
+    transform var(--dur-sheet) var(--ease-spring);
+}
+
+.screen-enter-from,
+.sheet-enter-from {
+  opacity: 0;
+}
+
+.screen-enter-from {
+  transform: translateY(var(--screen-enter-offset));
+}
+
+.sheet-enter-from {
+  transform: translateY(var(--sheet-enter-offset));
+}
+
+/* The leaving screen disappears at once (see the template). */
+.screen-leave-active,
+.sheet-leave-active {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-enter-from,
+  .sheet-enter-from {
+    transform: none;
+  }
 }
 </style>

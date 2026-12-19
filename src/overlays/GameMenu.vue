@@ -1,11 +1,14 @@
 <script setup lang="ts">
-// The ☰ menu (GAMEPLAY §9): a sheet sliding up from the bottom, on in-game screens except Play.
-// For now Home and End game; Tutorial, Try the controls and Sound on/off join in M4 and M6.
-import { IconX } from '@tabler/icons-vue'
+// The ☰ menu (GAMEPLAY §9): a sheet sliding up from the bottom, on in-game screens except Play and
+// Game end. Sound on/off, Home (the game stays saved) and End game; Tutorial and Try the controls
+// join in M6.
+import { IconVolume, IconVolumeOff, IconX } from '@tabler/icons-vue'
 import BaseButton from '@/components/BaseButton.vue'
 import { t } from '@/i18n'
+import { useSettingsStore } from '@/stores/settings.store'
 
 const emit = defineEmits<{ close: []; home: []; endGame: [] }>()
+const settings = useSettingsStore()
 </script>
 
 <template>
@@ -17,6 +20,16 @@ const emit = defineEmits<{ close: []; home: []; endGame: [] }>()
           <IconX aria-hidden="true" />
         </BaseButton>
       </header>
+      <BaseButton
+        :aria-pressed="settings.settings.soundOn"
+        @click="settings.setSoundOn(!settings.settings.soundOn)"
+      >
+        <span class="with-icon">
+          <IconVolume v-if="settings.settings.soundOn" class="icon" aria-hidden="true" />
+          <IconVolumeOff v-else class="icon" aria-hidden="true" />
+          {{ settings.settings.soundOn ? t('menu.soundOn') : t('menu.soundOff') }}
+        </span>
+      </BaseButton>
       <BaseButton @click="emit('home')">{{ t('menu.home') }}</BaseButton>
       <p class="muted hint">{{ t('menu.homeHint') }}</p>
       <BaseButton variant="danger" @click="emit('endGame')">{{ t('menu.endGame') }}</BaseButton>
@@ -41,6 +54,13 @@ const emit = defineEmits<{ close: []; home: []; endGame: [] }>()
   border-bottom: none;
   border-radius: var(--radius-card) var(--radius-card) 0 0;
   background: var(--color-card);
+  animation: sheet-up var(--dur-base) var(--ease-out);
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(var(--sheet-enter-offset));
+  }
 }
 
 .sheet-header {
@@ -53,9 +73,26 @@ const emit = defineEmits<{ close: []; home: []; endGame: [] }>()
   font-size: var(--font-title);
 }
 
+.with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.icon {
+  width: var(--size-icon);
+  height: var(--size-icon);
+}
+
 .hint {
   margin-bottom: var(--space-md);
   font-size: var(--font-small);
   text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    animation: none;
+  }
 }
 </style>
