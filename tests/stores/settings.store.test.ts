@@ -1,10 +1,11 @@
-// Tests for stores/settings.store.ts: defaults, checking saved values, packs switched on and off,
-// never remembering adult packs.
+// Tests for stores/settings.store.ts: defaults, checking saved values, the phone's language on the
+// first start, packs switched on and off, never remembering adult packs.
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_CARD_COUNT } from '@/config/game.config'
 import { STORAGE_KEYS } from '@/config/storage.config'
 import type { PackInfo } from '@/core/types'
+import { locale, setLocale } from '@/i18n'
 import { defaultSettings, sanitizeSettings, useSettingsStore } from '@/stores/settings.store'
 import { createMemoryStorage } from '../support/memoryStorage'
 
@@ -33,6 +34,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.unstubAllGlobals()
+  setLocale('en') // the store changes the shared current language
 })
 
 const teams = [
@@ -100,6 +102,27 @@ describe('useSettingsStore', () => {
     expect(ids()).toContain('en-movies')
     setActivePinia(createPinia()) // like a reload
     expect(useSettingsStore().settings.packsOff).toEqual(store.settings.packsOff)
+  })
+
+  it("follows the phone's language on the very first start only", () => {
+    const store = useSettingsStore()
+    store.followPhoneLanguage(['it-IT', 'en-US'])
+    expect(store.settings.uiLocale).toBe('it')
+    expect(locale.value).toBe('it')
+
+    setActivePinia(createPinia()) // like a reload: the settings are saved now
+    const reloaded = useSettingsStore()
+    reloaded.setUiLocale('en')
+    reloaded.followPhoneLanguage(['it-IT'])
+    expect(reloaded.settings.uiLocale).toBe('en')
+  })
+
+  it('offers the packs of the language, and only those when it has some (TECHNICAL §6)', () => {
+    const store = useSettingsStore()
+    store.setUiLocale('it')
+    expect(store.packsOn.map((pack) => pack.id)).toEqual(['it-movies'])
+    store.setPackOn('it-movies', false) // the only one: it stays on
+    expect(store.packsOn.map((pack) => pack.id)).toEqual(['it-movies'])
   })
 
   it('remembers the setup of a game, but never adult packs', () => {

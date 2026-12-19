@@ -1,5 +1,5 @@
 // UI languages the app supports (TECHNICAL §6.1). Adding one: see docs/CONTENT.md §3.
-export const SUPPORTED_LOCALES = ['en'] as const
+export const SUPPORTED_LOCALES = ['en', 'it'] as const
 
 export type Locale = (typeof SUPPORTED_LOCALES)[number]
 

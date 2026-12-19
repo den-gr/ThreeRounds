@@ -1,6 +1,6 @@
-// Pinia store for settings and the last setup choices (TECHNICAL §7.1): language, sound, the packs
-// switched on, hint flags. Saved forever; on load every field is checked and a missing or invalid
-// one falls back to its default.
+// Pinia store for settings and the last setup choices (TECHNICAL §7.1): language (the phone's on
+// the first start), sound, the packs switched on, hint flags. Saved forever; on load every field is
+// checked and a missing or invalid one falls back to its default.
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import {
@@ -12,8 +12,9 @@ import { DEFAULT_LOCALE, isSupportedLocale, type Locale } from '@/config/locales
 import { cleanTeamName, isValidPlayerCount, switchedOnPacks, switchPack } from '@/core/setup'
 import type { GameSetup, Team } from '@/core/types'
 import { isRecord } from '@/core/validation'
-import { locale, setLocale, t } from '@/i18n'
+import { locale, matchLocale, setLocale, t } from '@/i18n'
 import { setSoundEnabled } from '@/services/feedback.service'
+import { setPageLanguage } from '@/services/language.service'
 import { findPack, packsForLanguage } from '@/services/packs.service'
 import { loadSettings, saveSettings } from '@/services/storage.service'
 
@@ -94,8 +95,11 @@ export function sanitizeSettings(raw: unknown): AppSettings {
 
 export const useSettingsStore = defineStore('settings', () => {
   // State. Components read it; only the actions below change it.
-  const settings = ref<AppSettings>(sanitizeSettings(loadSettings()))
-  setLocale(settings.value.uiLocale)
+  const saved = loadSettings()
+  /** Nothing saved yet: the app's very first start on this phone. */
+  const firstStart = saved === undefined
+  const settings = ref<AppSettings>(sanitizeSettings(saved))
+  applyLocale(settings.value.uiLocale)
   setSoundEnabled(settings.value.soundOn)
 
   // Save every change right away ('sync'), so nothing is lost if the page closes.
@@ -105,9 +109,22 @@ export const useSettingsStore = defineStore('settings', () => {
     settings.value = { ...settings.value, ...changes }
   }
 
-  function setUiLocale(locale: Locale): void {
-    update({ uiLocale: locale })
-    setLocale(locale)
+  function applyLocale(code: Locale): void {
+    setLocale(code)
+    setPageLanguage(code)
+  }
+
+  function setUiLocale(code: Locale): void {
+    update({ uiLocale: code })
+    applyLocale(code)
+  }
+
+  /**
+   * On the very first start the UI language follows the phone's, if the app has it (TECHNICAL
+   * §6). Later starts keep the saved one, which the players can change in Settings.
+   */
+  function followPhoneLanguage(phoneLanguages: readonly string[]): void {
+    if (firstStart) setUiLocale(matchLocale(phoneLanguages))
   }
 
   function setSoundOn(on: boolean): void {
@@ -147,6 +164,7 @@ export const useSettingsStore = defineStore('settings', () => {
     languagePacks,
     packsOn,
     setUiLocale,
+    followPhoneLanguage,
     setSoundOn,
     setPackOn,
     rememberSetup,

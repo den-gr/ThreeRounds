@@ -36,7 +36,7 @@ Two teams play on one phone, passing it around. A deck of cards (words or names)
 | Number of cards | 30 / 40 / 50 | Last used, else **40** |
 | Players in Team A | 2–8 | Last used, else 2 |
 | Players in Team B | 2–8 | Last used, else 2 |
-| Team names | Editable text, 1–16 characters | Last used, else "Team A" / "Team B" (from i18n) |
+| Team names | Editable text, 1–16 characters | Last used, else "Team A" / "Team B" (from i18n). A default name follows the UI language ("Squadra A" in Italian) |
 | Turn duration | Not shown in setup; 30 s in config | 30 s |
 
 Rules:
@@ -191,7 +191,7 @@ flowchart TD
 | Home | (app screen) | Logo, **Continue game** (main button, only if a saved game exists), **New game**, **Tutorial**, **Settings**. If a saved game was deleted because the app was updated, a one-time note says so (TECHNICAL §7.1) |
 | Tutorial | (overlay) | The short rules: the goal (a competitive game: guess as many cards as you can; the team with more points wins), teams and turns (best with 4 to 12 players, more can play), the three round rules (rounds 1 and 2: no word of the card, no part of one, no translation), "broke the rule → skip the card", swipe directions, "a guess counts only before 0", how the review works. At the bottom **Back** returns to the screen it was opened from (from Home: the main menu); opened from Home, a **Try the controls** button also opens Practice (§8) |
 | Practice | (overlay) | §8. Looks like the Play screen, full screen |
-| Settings | (overlay) | **UI language** (a list of the supported languages; English only for now, others appear when added). **Sound on/off**. **Card packs**: a switch per pack of the card language; only switched-on packs are offered in Setup and Practice. At least one pack stays on. A pack added later starts switched on. 18+ packs aren't listed: they always go through the confirmation in Setup (§3.1) |
+| Settings | (overlay) | **UI language** (a list of the supported languages: English and Italian for now; on the first start it follows the phone's language). **Sound on/off**. **Card packs**: a switch per pack of the card language; only switched-on packs are offered in Setup and Practice. At least one pack stays on. A pack added later starts switched on. 18+ packs aren't listed: they always go through the confirmation in Setup (§3.1) |
 | Setup | (app screen) | Everything the players choose for a new game (§3): card packs, number of cards, players per team, team names. Plus Try the controls and Start |
 | Ready | `turnReady` | Team, player number, round rule, cards left, scores, "18+" marker if relevant, Start |
 | Play | `turnPlay` | 3-2-1 countdown, then swipeable card stack, timer, round rule, Skip / Guessed buttons |

@@ -135,15 +135,18 @@ three-rounds/
 │   │   ├── swipe.config.ts       # Swipe distance/speed thresholds, animation timings
 │   │   └── sounds.config.ts      # Definitions of the generated sounds (notes, lengths, volume) and vibration patterns
 │   ├── packs/                    # Card packs: content only, no logic (see §6.2)
-│   │   └── en/
-│   │       ├── movies.json
-│   │       ├── famous-people.json
-│   │       ├── animals.json
-│   │       └── after-dark.json       # 18+ (adult: true)
+│   │   ├── en/
+│   │   │   ├── movies.json
+│   │   │   ├── famous-people.json
+│   │   │   ├── animals.json
+│   │   │   └── after-dark.json       # 18+ (adult: true)
+│   │   └── it/
+│   │       └── movies.json           # Italian titles of the same films
 │   ├── i18n/                     # UI texts: every user-visible string lives here (see §6.1)
-│   │   ├── index.ts              # t() helper, current locale, fallback to English
+│   │   ├── index.ts              # t() helper, current locale, fallback to English, phone language match
 │   │   └── locales/
-│   │       └── en.ts             # Source dictionary; other locales must match its keys
+│   │       ├── en.ts             # Source dictionary; other locales must match its keys
+│   │       └── it.ts             # Italian
 │   ├── core/                     # Pure TypeScript game engine (no Vue!)
 │   │   ├── types.ts              # GameState, Team, Card, CardPack, PackInfo, GameSetup, Phase, TurnLogEntry…
 │   │   ├── deck.ts               # Build deck from packs (dedupe, draw N), shuffle, next card, skip to back
@@ -164,7 +167,8 @@ three-rounds/
 │   │   ├── wakeLock.service.ts   # Keep screen on during a turn
 │   │   ├── feedback.service.ts   # Sounds (generated with Web Audio API) and vibration
 │   │   ├── pageVisibility.service.ts # Tells the app when the page goes to background (pause, §7.2)
-│   │   └── backGuard.service.ts  # Intercepts the browser/Android back button during a game (§5.2)
+│   │   ├── backGuard.service.ts  # Intercepts the browser/Android back button during a game (§5.2)
+│   │   └── language.service.ts   # The phone's languages (first start, §6) and the page's language
 │   ├── composables/              # Reusable Vue logic
 │   │   ├── useCountdown.ts       # Reactive countdown based on timestamps
 │   │   ├── useGameFeedback.ts    # Plays the sound/vibration of each game change (guess, skip, time up…)
@@ -214,7 +218,7 @@ three-rounds/
 ├── tests/
 │   ├── core/                     # Vitest unit tests mirroring src/core/
 │   ├── composables/              # The pure rules inside composables (when a swipe counts, chime pitch)
-│   ├── services/                 # Storage (with the version check), pack loading, back guard
+│   ├── services/                 # Storage (with the version check), pack loading, back guard, phone language
 │   ├── stores/                   # Game and settings stores: play, reload, resume (M2 check)
 │   ├── support/                  # Test helpers (in-memory localStorage)
 │   ├── packs.test.ts             # Validates every card pack file (schema, duplicates, adult flag)
@@ -317,14 +321,15 @@ Two independent things:
 
 They are separate on purpose, so a later version can let players mix them (e.g. English UI with Italian cards). Until then:
 - **Card language:** Setup lists only the packs of the current UI language, falling back to English when that language has no packs. Adding a card-language picker later is a Setup-only change, because packs are already organised by language.
-- **Phone language detection** is added together with the second UI language. With only English, the result would always be English.
+- **Phone language:** on the very first start (nothing saved yet), the UI language is the first of the phone's languages the app supports, compared without the region (`it-IT` → `it`), else English. After that the saved choice is kept; players change it in Settings. `language.service` reads the phone's list and sets `<html lang>`.
+- **Team names** the players never typed (the default "Team A" of any language) are shown in the current language in Setup.
 
 ### 6.1 UI translations
 - `en.ts` is the **source of truth**: a nested object of keys → strings. Its type defines all valid keys, so `t('setup.addTeam')` is autocompleted and a typo is a compile error.
 - Other locales are typed as `Translation = typeof en`, so a missing key is a compile error too (and `i18n.test.ts` double-checks).
 - Simple placeholders: `t('turn.points', { count: 3 })` → `"3 points"`. Plural forms handled with a `{one, other}` object only where needed.
 - Missing key at runtime → falls back to English, never shows a blank.
-- Supported UI languages are listed in `src/config/locales.config.ts`. Launch: `en` only.
+- Supported UI languages are listed in `src/config/locales.config.ts`. Now: `en` and `it`. Italian has one card pack so far (Movies); while the card language follows the UI language, Italian players get only the Italian packs.
 
 ### 6.2 Card pack format
 One JSON file = one pack. Example `src/packs/en/movies.json`:
@@ -555,7 +560,7 @@ Build in this order. Each milestone ends with something that runs, a commit, and
 | M7 | **PWA & release:** logo SVGs and icon exports, manifest, service worker, update banner, full manual checklist (§14.2) | Installs on both platforms, works in airplane mode, checklist passes |
 
 ### 14.1 Content
-Card packs are written separately from the code (they can be drafted with Claude Code). They must be **original lists**, not copied from the commercial game. v1 needs at least 2 non-adult English packs of 60+ cards. It has three of 120 cards (Movies, Famous people, Animals) and one 18+ pack (After Dark, 120 cards).
+Card packs are written separately from the code (they can be drafted with Claude Code). They must be **original lists**, not copied from the commercial game. v1 needs at least 2 non-adult English packs of 60+ cards. It has three (Movies and Animals 120 cards, Famous people 111) and one 18+ pack (After Dark, 75 cards).
 
 ### 14.2 Manual test checklist (run on a real iPhone and a real Android phone)
 - Full game, 2 vs 2 and 4 vs 3, 30 and 50 cards.

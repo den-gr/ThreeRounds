@@ -1,8 +1,15 @@
 // Checks the UI texts (TECHNICAL §6.1): every language has every key of English, with the same
-// placeholders, and t() fills in placeholders and plurals.
+// placeholders; t() fills in placeholders and plurals; the phone's language and default team names.
 import { describe, expect, it } from 'vitest'
 import { SUPPORTED_LOCALES } from '@/config/locales.config'
-import { dictionaries, t, type TranslationKey } from '@/i18n'
+import {
+  dictionaries,
+  isDefaultTeamName,
+  matchLocale,
+  setLocale,
+  t,
+  type TranslationKey,
+} from '@/i18n'
 import { en } from '@/i18n/locales/en'
 
 /** Every text in a dictionary, as [key, text] pairs ("ready.cardsLeft.one" for plural forms). */
@@ -58,5 +65,36 @@ describe('t()', () => {
 
   it('shows the key instead of a blank for an unknown key', () => {
     expect(t('nope.missing' as TranslationKey)).toBe('nope.missing')
+  })
+
+  it('speaks the current language, with its own plural rules', () => {
+    setLocale('it')
+    try {
+      expect(t('ready.cardsLeft', { count: 1 })).toBe('Resta 1 carta')
+      expect(t('ready.cardsLeft', { count: 0 })).toBe('Restano 0 carte') // 0 is plural in Italian
+    } finally {
+      setLocale('en')
+    }
+  })
+})
+
+describe('matchLocale', () => {
+  it("takes the phone's first supported language, without its region", () => {
+    expect(matchLocale(['it-IT', 'en-US'])).toBe('it')
+    expect(matchLocale(['uk-UA', 'IT', 'en'])).toBe('it')
+    expect(matchLocale(['en-GB', 'it'])).toBe('en')
+  })
+
+  it('falls back to English when no language fits or none is known', () => {
+    expect(matchLocale(['uk-UA', 'de-DE'])).toBe('en')
+    expect(matchLocale([])).toBe('en')
+  })
+})
+
+describe('isDefaultTeamName', () => {
+  it('knows the default names of every language, and nothing else', () => {
+    expect(isDefaultTeamName('Team A')).toBe(true)
+    expect(isDefaultTeamName('Squadra B')).toBe(true)
+    expect(isDefaultTeamName('Cats')).toBe(false)
   })
 })

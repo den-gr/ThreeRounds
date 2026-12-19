@@ -1,11 +1,12 @@
 // The translation helper (TECHNICAL §6.1): t('teams.defaultNameA'), t('turn.points', { count: 3 }).
 // The current language is a Vue ref, so every text on screen updates when it changes.
 import { readonly, ref } from 'vue'
-import { DEFAULT_LOCALE, type Locale } from '@/config/locales.config'
+import { DEFAULT_LOCALE, isSupportedLocale, type Locale } from '@/config/locales.config'
 import { en, type Translation } from './locales/en'
+import { it } from './locales/it'
 
 /** Every language's dictionary. A new language is added here and in locales.config.ts. */
-export const dictionaries: Record<Locale, Translation> = { en }
+export const dictionaries: Record<Locale, Translation> = { en, it }
 
 /** A text with a singular and a plural form, chosen by the `count` placeholder. */
 interface PluralText {
@@ -35,6 +36,28 @@ export function setLocale(next: Locale): void {
 /** A language's own name ("English", "Italiano"), the same whatever the current language. */
 export function localeName(code: Locale): string {
   return dictionaries[code].language.name
+}
+
+/**
+ * The UI language for the phone's languages, most preferred first ("it-IT", "en-US"…): the first
+ * one the app supports, compared without the region, else English (TECHNICAL §6).
+ */
+export function matchLocale(phoneLanguages: readonly string[]): Locale {
+  for (const tag of phoneLanguages) {
+    const language = tag.split('-')[0]?.toLowerCase()
+    if (isSupportedLocale(language)) return language
+  }
+  return DEFAULT_LOCALE
+}
+
+/**
+ * A default team name of any language ("Team A", "Squadra B"). Setup shows such a name in the
+ * current language, so a name the players never typed follows the language they switch to.
+ */
+export function isDefaultTeamName(name: string): boolean {
+  return Object.values(dictionaries).some(
+    ({ teams }) => name === teams.defaultNameA || name === teams.defaultNameB,
+  )
 }
 
 function lookup(dictionary: unknown, key: string): unknown {

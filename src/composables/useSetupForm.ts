@@ -15,7 +15,7 @@ import {
   tooManyPlayers,
 } from '@/core/setup'
 import type { GameSetup, Team } from '@/core/types'
-import { t } from '@/i18n'
+import { isDefaultTeamName, t } from '@/i18n'
 import { useGameStore } from '@/stores/game.store'
 import { useSettingsStore } from '@/stores/settings.store'
 
@@ -40,8 +40,16 @@ export function useSetupForm() {
   // The choices, starting from the last game's (GAMEPLAY §3 defaults). Never an adult pack.
   const packIds = ref<string[]>(defaultPackIds(last.lastPackIds, offeredPacks.value))
   const chosenCardCount = ref(last.cardCount)
-  const teams = ref<[Team, Team]>([{ ...last.teams[0] }, { ...last.teams[1] }])
   const defaultNames = computed(() => [t('teams.defaultNameA'), t('teams.defaultNameB')] as const)
+  /** A name nobody typed ("Team A") is shown in the current language ("Squadra A"). */
+  const inLanguage = (team: Team, defaultName: string): Team => ({
+    ...team,
+    name: isDefaultTeamName(team.name) ? defaultName : team.name,
+  })
+  const teams = ref<[Team, Team]>([
+    inLanguage(last.teams[0], defaultNames.value[0]),
+    inLanguage(last.teams[1], defaultNames.value[1]),
+  ])
 
   /** Different cards in the chosen packs (null until first counted), and whether a count runs. */
   const poolSize = ref<number | null>(null)
