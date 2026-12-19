@@ -5,60 +5,24 @@ import { computed, ref, watch } from 'vue'
 import { GAME_RULES, MIN_CARDS_TO_START } from '@/config/game.config'
 import { buildCardPool } from '@/core/deck'
 import * as engine from '@/core/engine'
-import { scoresByRound, totalScores, turnPoints, winner as findWinner } from '@/core/scoring'
-import type { GameSetup, GameState } from '@/core/types'
-import { isGameSetup, isGameState, isRecord } from '@/core/validation'
+import {
+  reviewCards as listReviewCards,
+  scoresByRound,
+  totalScores,
+  turnPoints,
+  winner as findWinner,
+} from '@/core/scoring'
+import type { GameSetup, GameState, ReviewCard } from '@/core/types'
 import { findPack, loadPacks } from '@/services/packs.service'
-import { clearSavedGame, loadSavedGame, saveGame } from '@/services/storage.service'
+import { clearSavedGame, saveGame } from '@/services/storage.service'
+import { copySetup, restoreSavedGame } from './savedGame'
 import { useSettingsStore } from './settings.store'
 
 /** Screens outside the game phases (TECHNICAL §5). 'game' shows the screen of `game.phase`. */
 export type AppScreen = 'home' | 'setup' | 'game'
 
-/** A card in the review list (GAMEPLAY §5.1): guessed this turn, and still counted or unticked. */
-export interface ReviewCard {
-  id: string
-  text: string
-  counted: boolean
-}
-
-/** What is saved: the game plus the setup it came from (needed for Play again). */
-interface SavedGame {
-  setup: GameSetup
-  game: GameState
-}
-
-function isSavedGame(value: unknown): value is SavedGame {
-  return isRecord(value) && isGameSetup(value.setup) && isGameState(value.game)
-}
-
-/**
- * Reads the saved game at app start. A turn that was running when the page closed is paused now
- * (or sent back to Ready if it was in the 3-2-1), so its remaining time is kept (TECHNICAL §7.2).
- */
-function restoreSavedGame(): { saved: SavedGame | null; outdated: boolean } {
-  const result = loadSavedGame()
-  if (result.status === 'outdated') return { saved: null, outdated: true }
-  if (result.status === 'none') return { saved: null, outdated: false }
-  if (!isSavedGame(result.data)) {
-    clearSavedGame() // corrupted: treat as no saved game
-    return { saved: null, outdated: false }
-  }
-  const { setup, game } = result.data
-  return { saved: { setup, game: engine.pauseTurn(game, Date.now()) }, outdated: false }
-}
-
-/** A plain copy, so the store never shares objects with a screen's form. */
-function copySetup(setup: GameSetup): GameSetup {
-  return {
-    packIds: [...setup.packIds],
-    cardCount: setup.cardCount,
-    teams: [{ ...setup.teams[0] }, { ...setup.teams[1] }],
-  }
-}
-
 export const useGameStore = defineStore('game', () => {
-  const restored = restoreSavedGame()
+  const restored = restoreSavedGame(Date.now())
 
   // State. Components read it; only the actions below change it.
   const game = ref<GameState | null>(restored.saved?.game ?? null)
@@ -86,18 +50,9 @@ export const useGameStore = defineStore('game', () => {
   const winner = computed(() => (game.value ? findWinner(game.value.history) : 'draw'))
 
   /** The review list: every card guessed this turn, in order, with its tick. */
-  const reviewCards = computed<ReviewCard[]>(() => {
-    const state = game.value
-    const turn = state?.turn
-    if (!state || !turn) return []
-    return turn.log
-      .filter((entry) => entry.action === 'guessed')
-      .map((entry) => ({
-        id: entry.cardId,
-        text: state.cards.find((card) => card.id === entry.cardId)?.text ?? '',
-        counted: !turn.untickedCardIds.includes(entry.cardId),
-      }))
-  })
+  const reviewCards = computed<ReviewCard[]>(() =>
+    game.value?.turn ? listReviewCards(game.value.cards, game.value.turn) : [],
+  )
   /** The live "+7" of the review. */
   const reviewPoints = computed(() => (game.value?.turn ? turnPoints(game.value.turn) : 0))
 

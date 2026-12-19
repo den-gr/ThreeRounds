@@ -11,6 +11,7 @@ import {
 import { DEFAULT_LOCALE, isSupportedLocale, type Locale } from '@/config/locales.config'
 import {
   cleanTeamName,
+  copyTeams,
   isValidPlayerCount,
   switchedOnAdultPacks,
   switchedOnPacks,
@@ -147,7 +148,7 @@ export const useSettingsStore = defineStore('settings', () => {
     update({
       lastPackIds: nonAdultPackIds(setup.packIds),
       cardCount: setup.cardCount,
-      teams: [{ ...setup.teams[0] }, { ...setup.teams[1] }],
+      teams: copyTeams(setup.teams),
     })
   }
 

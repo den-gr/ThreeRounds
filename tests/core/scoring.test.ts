@@ -1,6 +1,13 @@
-// Tests for core/scoring.ts: points come only from solved, confirmed cards.
+// Tests for core/scoring.ts: points come only from solved, confirmed cards; the review list.
 import { describe, expect, it } from 'vitest'
-import { scoresByRound, solvedCardIds, totalScores, turnPoints, winner } from '@/core/scoring'
+import {
+  reviewCards,
+  scoresByRound,
+  solvedCardIds,
+  totalScores,
+  turnPoints,
+  winner,
+} from '@/core/scoring'
 import type { ConfirmedTurn, TeamIndex, TurnLogEntry, TurnAction } from '@/core/types'
 
 const entry = (cardId: string, action: TurnAction): TurnLogEntry => ({
@@ -37,6 +44,25 @@ describe('solvedCardIds and turnPoints', () => {
 
   it('is 0 for a turn with no guesses', () => {
     expect(turnPoints({ log: [entry('a', 'skipped')], untickedCardIds: [] })).toBe(0)
+  })
+})
+
+describe('reviewCards', () => {
+  const cards = ['a', 'b', 'c'].map((id) => ({ id, text: `Card ${id}`, packName: 'Test' }))
+
+  it('lists the guessed cards in order, with their text and tick', () => {
+    const turn = {
+      log: [entry('c', 'guessed'), entry('b', 'skipped'), entry('a', 'guessed')],
+      untickedCardIds: ['a'],
+    }
+    expect(reviewCards(cards, turn)).toEqual([
+      { id: 'c', text: 'Card c', counted: true },
+      { id: 'a', text: 'Card a', counted: false },
+    ])
+  })
+
+  it('is empty for a turn with no guesses', () => {
+    expect(reviewCards(cards, { log: [entry('a', 'skipped')], untickedCardIds: [] })).toEqual([])
   })
 })
 

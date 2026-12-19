@@ -1,11 +1,9 @@
 // Live clock for a turn (TECHNICAL §7.2): the 3-2-1 number and the seconds left, always computed
 // from the turn's saved timestamps (never a counter that phones could freeze), and a call at 0.
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { CLOCK_TICK_MS, FINAL_SECONDS } from '@/config/game.config'
+import { CLOCK_TICK_MS, FINAL_SECONDS, MS_PER_SECOND } from '@/config/game.config'
 import { timeLeftMs } from '@/core/engine'
 import type { TurnState } from '@/core/types'
-
-const MS_PER_SECOND = 1000
 
 /**
  * @param getTurn returns the turn to follow (it changes as the game moves on)

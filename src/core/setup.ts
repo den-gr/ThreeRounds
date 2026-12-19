@@ -29,6 +29,11 @@ export function fitCardCount(chosen: number, poolSize: number): number {
   return available[available.length - 1] ?? CARD_COUNT_OPTIONS[0]
 }
 
+/** A copy of both teams, so two places never share (and change) the same team objects. */
+export function copyTeams(teams: readonly [Team, Team]): [Team, Team] {
+  return [{ ...teams[0] }, { ...teams[1] }]
+}
+
 /** A team name as it will be used: trimmed, cut to the maximum length, empty → the default. */
 export function cleanTeamName(name: string, fallback: string): string {
   return name.trim().slice(0, TEAM_NAME_MAX_LENGTH).trim() || fallback

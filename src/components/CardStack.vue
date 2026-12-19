@@ -1,23 +1,15 @@
 <script setup lang="ts">
 // The card pile (STYLE §5): the top card on two tilted cards. The top card is swiped
 // (useSwipeCard): it follows the finger and the pile below rises, a stamp fades in, and on commit
-// the card flies off while the next one springs up (a guess also bursts into sage dots).
-// Face down during the 3-2-1 and while paused; the "back" slot shows something on it. In Practice,
-// a hand can show how to swipe on the first card.
+// a copy of it flies off (FlyingCard) while the next one springs up (a guess also bursts into sage
+// dots). Face down during the 3-2-1 and while paused; the "back" slot shows something on it. In
+// Practice, a hand can show how to swipe on the first card.
 import { IconHandFinger } from '@tabler/icons-vue'
 import { computed, ref } from 'vue'
 import { useSwipeCard, type SwipeAction } from '@/composables/useSwipeCard'
-import {
-  BURST_MS,
-  FLY_DISTANCE_RATIO,
-  FLY_OUT_MS,
-  FLY_ROTATE_DEG,
-  NEXT_CARD_MS,
-  NUDGE_MS,
-  PX_PER_DEGREE,
-  SPRING_BACK_MS,
-} from '@/config/swipe.config'
+import { BURST_MS, FLY_OUT_MS, NEXT_CARD_MS, NUDGE_MS, SPRING_BACK_MS } from '@/config/swipe.config'
 import CardFace from './CardFace.vue'
+import FlyingCard from './FlyingCard.vue'
 import GuessBurst from './GuessBurst.vue'
 
 const props = defineProps<{
@@ -81,16 +73,6 @@ const hinting = computed(() => props.hint === true && !props.faceDown && !draggi
 const topStyle = computed(() => ({
   transform: `translateX(${offsetX.value}px) rotate(${rotation.value}deg)`,
 }))
-
-function leavingStyle(card: LeavingCard) {
-  const direction = card.action === 'guessed' ? 1 : -1
-  return {
-    '--from-x': `${card.fromX}px`,
-    '--from-rotate': `${card.fromX / PX_PER_DEGREE}deg`,
-    '--to-x': `${direction * FLY_DISTANCE_RATIO * 100}%`,
-    '--to-rotate': `${direction * FLY_ROTATE_DEG}deg`,
-  }
-}
 </script>
 
 <template>
@@ -118,15 +100,16 @@ function leavingStyle(card: LeavingCard) {
       />
       <IconHandFinger v-if="hinting" class="hint-hand" aria-hidden="true" />
     </div>
-    <div
+    <!-- The "flying" class gives each copy the card's shape (see the styles below). -->
+    <FlyingCard
       v-for="card in leaving"
       :key="card.key"
-      class="top leaving"
-      :style="leavingStyle(card)"
-      aria-hidden="true"
-    >
-      <CardFace :text="card.text" :pack-name="card.packName" :slam="card.action" />
-    </div>
+      class="flying"
+      :action="card.action"
+      :text="card.text"
+      :pack-name="card.packName"
+      :from-x="card.fromX"
+    />
     <GuessBurst v-for="key in bursts" :key="key" />
   </div>
 </template>
@@ -140,12 +123,26 @@ function leavingStyle(card: LeavingCard) {
   margin: var(--space-md) var(--space-edge);
 }
 
+/* Every card of the pile has the same shape. A flying copy is a FlyingCard: a parent's scoped
+   styles also reach the outer element of a child component, so its shape is drawn here too, and
+   FlyingCard only adds the flight. */
 .under,
-.top {
+.top,
+.flying {
   position: absolute;
   inset: 0;
   border: var(--border);
   border-radius: var(--radius-card);
+}
+
+.top,
+.flying {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-lg) var(--space-lg) var(--space-xl);
+  background: var(--color-card);
+  box-shadow: var(--shadow-soft);
 }
 
 /* As the top card is dragged away, the card below straightens up and rises: it's next. */
@@ -162,12 +159,6 @@ function leavingStyle(card: LeavingCard) {
 }
 
 .top {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-lg) var(--space-lg) var(--space-xl);
-  background: var(--color-card);
-  box-shadow: var(--shadow-soft);
   cursor: grab;
   touch-action: none; /* the card is dragged: no page scroll or zoom on it */
   user-select: none;
@@ -214,11 +205,6 @@ function leavingStyle(card: LeavingCard) {
   pointer-events: none;
 }
 
-.leaving {
-  pointer-events: none;
-  animation: fly var(--fly-duration) var(--ease-out) forwards;
-}
-
 @keyframes card-enter {
   from {
     transform: scale(var(--card-enter-scale));
@@ -228,15 +214,6 @@ function leavingStyle(card: LeavingCard) {
   }
   to {
     transform: scale(1);
-  }
-}
-
-@keyframes fly {
-  from {
-    transform: translateX(var(--from-x)) rotate(var(--from-rotate));
-  }
-  to {
-    transform: translateX(var(--to-x)) rotate(var(--to-rotate));
   }
 }
 
@@ -269,13 +246,7 @@ function leavingStyle(card: LeavingCard) {
   }
 }
 
-@keyframes fade-out {
-  to {
-    opacity: 0;
-  }
-}
-
-/* Reduce motion (STYLE §6): no flights or bounces, a quick fade instead. Swiping still works. */
+/* Reduce motion (STYLE §6): no bounces (FlyingCard fades instead of flying). Swiping still works. */
 @media (prefers-reduced-motion: reduce) {
   .top,
   .top.nudging,
@@ -283,10 +254,6 @@ function leavingStyle(card: LeavingCard) {
   .under-1 {
     transition: none;
     animation: none;
-  }
-
-  .leaving {
-    animation: fade-out var(--fly-duration) linear forwards;
   }
 }
 </style>

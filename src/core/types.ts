@@ -110,6 +110,13 @@ export interface TurnState {
   untickedCardIds: string[]
 }
 
+/** A card in the review list (GAMEPLAY §5.1): guessed this turn, and still counted or unticked. */
+export interface ReviewCard {
+  id: string
+  text: string
+  counted: boolean
+}
+
 /** A turn after its review was confirmed. Scores and future statistics are computed from these. */
 export interface ConfirmedTurn {
   round: number

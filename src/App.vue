@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // Root component (TECHNICAL §5): shows the screen for the app screen or game phase, with the
-// overlays on top (☰ menu, Tutorial, Settings, Practice, dialogs). The Back button closes the top
-// overlay, and during a game asks "Leave game?" (§5.2). Also plays the game's sounds and pauses a
-// turn when the page goes to the background (§7.2).
+// overlays on top (☰ menu, Tutorial, Settings, Practice, dialogs; their logic and the Back button's
+// are in useOverlays). Also plays the game's sounds and pauses a turn when the page goes to the
+// background (§7.2).
 import { IconMenu2 } from '@tabler/icons-vue'
-import { computed, onUnmounted, ref, watch, type Component } from 'vue'
+import { computed, onUnmounted, type Component } from 'vue'
 import BaseButton from '@/components/BaseButton.vue'
 import { useGameFeedback } from '@/composables/useGameFeedback'
+import { useOverlays } from '@/composables/useOverlays'
 import type { GamePhase } from '@/core/types'
 import { t } from '@/i18n'
 import ConfirmDialog from '@/overlays/ConfirmDialog.vue'
@@ -22,12 +23,23 @@ import TurnPausedScreen from '@/screens/TurnPausedScreen.vue'
 import TurnPlayScreen from '@/screens/TurnPlayScreen.vue'
 import TurnReadyScreen from '@/screens/TurnReadyScreen.vue'
 import TurnSummaryScreen from '@/screens/TurnSummaryScreen.vue'
-import { armBackGuard, disarmBackGuard } from '@/services/backGuard.service'
 import { onPageHidden } from '@/services/pageVisibility.service'
 import { useGameStore } from '@/stores/game.store'
 
 const store = useGameStore()
 useGameFeedback()
+// Overlays are local to this component: never part of the game state, never saved (TECHNICAL §5).
+const {
+  dialog,
+  isOpen,
+  openOverlay,
+  closeTopOverlay,
+  openFromMenu,
+  closeDialog,
+  askEndGame,
+  leaveGame,
+  endGame,
+} = useOverlays()
 
 // Screen locked or another app: a running turn pauses and keeps its time; during the 3-2-1 it goes
 // back to Ready (TECHNICAL §7.2).
@@ -69,71 +81,6 @@ const showMenuButton = computed(() => {
   const phase = store.screen === 'game' ? store.game?.phase : undefined
   return phase !== undefined && phase !== 'turnPlay' && phase !== 'gameEnd'
 })
-
-// Overlays are local to this component: never part of the game state, never saved (TECHNICAL §5).
-type Overlay = 'menu' | 'tutorial' | 'settings' | 'practice'
-/** The open overlays, the top one last: closing Practice opened from the Tutorial shows it again. */
-const overlays = ref<Overlay[]>([])
-const dialog = ref<'leaveGame' | 'endGame' | null>(null)
-const isOpen = (overlay: Overlay) => overlays.value.includes(overlay)
-
-function openOverlay(overlay: Overlay): void {
-  overlays.value = [...overlays.value, overlay]
-}
-
-function closeTopOverlay(): void {
-  overlays.value = overlays.value.slice(0, -1)
-}
-
-/** From the ☰ menu: the menu closes, the chosen overlay opens in its place. */
-function openFromMenu(overlay: Overlay): void {
-  overlays.value = [overlay]
-}
-
-function closeOverlays(): void {
-  overlays.value = []
-  dialog.value = null
-}
-
-/**
- * Back pressed: it closes what is on top (a dialog, then an overlay). With nothing open, Setup
- * and Game end go Home, and a game in progress asks "Leave game?" first.
- */
-function handleBack(): void {
-  if (dialog.value) dialog.value = null
-  else if (overlays.value.length > 0) closeTopOverlay()
-  else if (store.screen === 'setup' || store.game?.phase === 'gameEnd') store.goHome()
-  else dialog.value = 'leaveGame'
-  updateBackGuard() // Back used up the guard: catch the next one too, if still needed
-}
-
-/** Back is caught outside Home, and on Home while an overlay is open (TECHNICAL §5.2). */
-function updateBackGuard(): void {
-  if (store.screen !== 'home' || overlays.value.length > 0) armBackGuard(handleBack)
-  else disarmBackGuard()
-}
-
-watch(
-  () => store.screen,
-  () => closeOverlays(),
-)
-watch([() => store.screen, () => overlays.value.length], updateBackGuard, { immediate: true })
-
-function askEndGame(): void {
-  overlays.value = []
-  dialog.value = 'endGame'
-}
-
-/** Home from the menu or "Leave game?": the game stays saved. */
-function leaveGame(): void {
-  closeOverlays()
-  store.goHome()
-}
-
-function endGame(): void {
-  closeOverlays()
-  store.endGame()
-}
 </script>
 
 <template>
@@ -180,7 +127,7 @@ function endGame(): void {
     :cancel-label="t('leaveGame.stay')"
     :danger="false"
     @confirm="leaveGame"
-    @cancel="dialog = null"
+    @cancel="closeDialog"
   />
   <ConfirmDialog
     v-if="dialog === 'endGame'"
@@ -189,7 +136,7 @@ function endGame(): void {
     :confirm-label="t('endGame.confirm')"
     :cancel-label="t('common.cancel')"
     @confirm="endGame"
-    @cancel="dialog = null"
+    @cancel="closeDialog"
   />
 </template>
 

@@ -19,8 +19,10 @@ import RoundBadge from '@/components/RoundBadge.vue'
 import { roundInfo } from '@/components/gameDisplay'
 import {
   MIN_PLAYERS_PER_TEAM,
+  MS_PER_SECOND,
   RECOMMENDED_MAX_PLAYERS,
   ROUND_COUNT,
+  TEAM_COUNT,
   TURN_DURATION_MS,
 } from '@/config/game.config'
 import { t } from '@/i18n'
@@ -29,8 +31,6 @@ import { t } from '@/i18n'
 defineProps<{ withPractice: boolean }>()
 const emit = defineEmits<{ close: []; practice: [] }>()
 
-const MS_PER_SECOND = 1000
-const TEAM_COUNT = 2
 const rounds = Array.from({ length: ROUND_COUNT }, (_, i) => i + 1)
 /** The numbers come from the config, so the Tutorial never disagrees with Setup. */
 const teamsParams = {
@@ -134,9 +134,7 @@ const teamsParams = {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  margin: 0;
   font-size: var(--font-heading);
-  font-weight: inherit;
   line-height: var(--line-height-card);
 }
 

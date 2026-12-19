@@ -160,6 +160,7 @@ three-rounds/
 │   │   └── validation.ts         # Checks pack files and saved games (shared with the pack index plugin)
 │   ├── stores/
 │   │   ├── game.store.ts         # Pinia store: holds GameState + its setup, wraps core/, auto-saves
+│   │   ├── savedGame.ts          # The game store's saved game: its shape, check and restore at start
 │   │   └── settings.store.ts     # UI language, last packs/card count/teams, sound on/off, hint flags
 │   ├── services/
 │   │   ├── storage.service.ts    # load/save/clear with the app version check and error handling
@@ -172,6 +173,7 @@ three-rounds/
 │   ├── composables/              # Reusable Vue logic
 │   │   ├── useCountdown.ts       # Reactive countdown based on timestamps
 │   │   ├── useGameFeedback.ts    # Plays the sound/vibration of each game change (guess, skip, time up…)
+│   │   ├── useOverlays.ts        # App.vue's open overlays and dialogs, and what the Back button does
 │   │   ├── usePractice.ts        # Practice: loads its cards, plays each action's sound
 │   │   ├── useSetupForm.ts       # The Setup choices being edited, card count of the chosen packs, Start
 │   │   └── useSwipeCard.ts       # Pointer-event drag, thresholds, commit/spring-back, keyboard arrows
@@ -194,7 +196,9 @@ three-rounds/
 │   │   ├── BottomSheet.vue       # The sheet sliding up for the menu, Tutorial and Settings
 │   │   ├── ToggleSwitch.vue      # On/off switch with its label (Settings)
 │   │   ├── AdultPill.vue         # The discreet "18+" marker
-│   │   ├── CardStack.vue         # Pile + swipeable top card, flight of a swiped card, Practice hint
+│   │   ├── PackLabel.vue         # A pack's name, "18+" pill and card count (Setup chips, Settings)
+│   │   ├── CardStack.vue         # Pile + swipeable top card, the swiped cards flying off, Practice hint
+│   │   ├── FlyingCard.vue        # The copy of a swiped card flying off, its stamp slamming in
 │   │   ├── CardFace.vue          # A card's word, pack and Guessed/Skip stamps
 │   │   ├── GuessBurst.vue        # Sage dots bursting from a guessed card
 │   │   ├── ScorePop.vue          # "+1" floating up from the team pill

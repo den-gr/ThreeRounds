@@ -137,6 +137,12 @@ button {
   text-align: center;
 }
 
+/* The heading of a group inside a panel or a sheet (Setup, Settings): body size, so the hierarchy
+   comes from the panel around it, not from a bigger font. */
+.section-title {
+  font-size: var(--font-body);
+}
+
 .muted {
   color: var(--color-ink-muted);
 }

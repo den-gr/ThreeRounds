@@ -4,9 +4,9 @@
 // the bottom. The form logic lives in useSetupForm.
 import { IconArrowLeft, IconChevronDown } from '@tabler/icons-vue'
 import { ref } from 'vue'
-import AdultPill from '@/components/AdultPill.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import ChoiceChip from '@/components/ChoiceChip.vue'
+import PackLabel from '@/components/PackLabel.vue'
 import TeamFields from '@/components/TeamFields.vue'
 import { useSetupForm } from '@/composables/useSetupForm'
 import { CARD_COUNT_OPTIONS } from '@/config/game.config'
@@ -104,10 +104,7 @@ function confirmAge(): void {
           :checked="packIds.includes(pack.id)"
           @change="togglePack(pack.id)"
         >
-          {{ pack.name }}
-          <span class="pack-count small">{{
-            t('setup.packCards', { count: pack.cardCount })
-          }}</span>
+          <PackLabel :pack="pack" />
         </ChoiceChip>
       </div>
 
@@ -133,11 +130,7 @@ function confirmAge(): void {
               :checked="packIds.includes(pack.id)"
               @change="togglePack(pack.id)"
             >
-              {{ pack.name }}
-              <AdultPill />
-              <span class="pack-count small">{{
-                t('setup.packCards', { count: pack.cardCount })
-              }}</span>
+              <PackLabel :pack="pack" />
             </ChoiceChip>
           </div>
         </template>
@@ -179,10 +172,6 @@ function confirmAge(): void {
   height: var(--size-icon);
 }
 
-.section-title {
-  font-size: var(--font-body);
-}
-
 .divider {
   width: 100%;
   margin: var(--space-sm) 0;
@@ -194,10 +183,6 @@ function confirmAge(): void {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-sm);
-}
-
-.pack-count {
-  opacity: var(--opacity-muted);
 }
 
 .adult-toggle {

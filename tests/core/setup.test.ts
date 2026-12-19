@@ -11,6 +11,7 @@ import {
 import {
   availableCardCounts,
   cleanTeamName,
+  copyTeams,
   defaultPackIds,
   fitCardCount,
   isValidPlayerCount,
@@ -91,6 +92,14 @@ describe('teams', () => {
     const half = RECOMMENDED_MAX_PLAYERS / 2
     expect(tooManyPlayers([team(half), team(half)])).toBe(false)
     expect(tooManyPlayers([team(half), team(half + 1)])).toBe(true)
+  })
+
+  it('copies both teams, so changing the copy never changes the original', () => {
+    const original = setup().teams
+    const copy = copyTeams(original)
+    expect(copy).toEqual(original)
+    copy[0].name = 'Owls'
+    expect(original[0].name).toBe('Cats')
   })
 })
 

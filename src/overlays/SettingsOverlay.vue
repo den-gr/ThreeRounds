@@ -3,10 +3,10 @@
 // each card pack of the card language (only switched-on packs are offered in Setup and Practice;
 // at least one stays on) and, in their own group, for each 18+ pack (any number may be off).
 import { computed } from 'vue'
-import AdultPill from '@/components/AdultPill.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import BottomSheet from '@/components/BottomSheet.vue'
 import ChoiceChip from '@/components/ChoiceChip.vue'
+import PackLabel from '@/components/PackLabel.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
 import { SUPPORTED_LOCALES } from '@/config/locales.config'
 import { localeName, t } from '@/i18n'
@@ -16,19 +16,19 @@ const emit = defineEmits<{ close: [] }>()
 const store = useSettingsStore()
 
 const packs = computed(() => store.languagePacks.filter((pack) => !pack.adult))
-const isOn = (id: string) => store.packsOn.some((pack) => pack.id === id)
-/** The last pack that is on can't be switched off. */
-const isLastOn = (id: string) => store.packsOn.length === 1 && isOn(id)
-
 /** The card language's 18+ packs; none in this language: no 18+ group here either. */
 const adultPacks = computed(() => store.languagePacks.filter((pack) => pack.adult))
-const isAdultOn = (id: string) => store.adultPacksOn.some((pack) => pack.id === id)
+
+const isOn = (id: string) =>
+  store.packsOn.some((pack) => pack.id === id) || store.adultPacksOn.some((pack) => pack.id === id)
+/** The last non-adult pack that is on can't be switched off. */
+const isLastOn = (id: string) => store.packsOn.length === 1 && store.packsOn[0]?.id === id
 </script>
 
 <template>
   <BottomSheet :title="t('settings.title')" @close="emit('close')">
     <section class="group">
-      <h3 class="group-title">{{ t('settings.language') }}</h3>
+      <h3 class="section-title">{{ t('settings.language') }}</h3>
       <div class="chips">
         <ChoiceChip
           v-for="code in SUPPORTED_LOCALES"
@@ -45,12 +45,12 @@ const isAdultOn = (id: string) => store.adultPacksOn.some((pack) => pack.id === 
 
     <section class="group">
       <ToggleSwitch :checked="store.settings.soundOn" @change="store.setSoundOn">
-        <span class="group-title">{{ t('settings.sound') }}</span>
+        <span class="section-title">{{ t('settings.sound') }}</span>
       </ToggleSwitch>
     </section>
 
     <section class="group">
-      <h3 class="group-title">{{ t('settings.packs') }}</h3>
+      <h3 class="section-title">{{ t('settings.packs') }}</h3>
       <p class="muted small">{{ t('settings.packsHint') }}</p>
       <ToggleSwitch
         v-for="pack in packs"
@@ -59,24 +59,21 @@ const isAdultOn = (id: string) => store.adultPacksOn.some((pack) => pack.id === 
         :disabled="isLastOn(pack.id)"
         @change="(on) => store.setPackOn(pack.id, on)"
       >
-        {{ pack.name }}
-        <span class="muted small">{{ t('setup.packCards', { count: pack.cardCount }) }}</span>
+        <PackLabel :pack="pack" />
       </ToggleSwitch>
       <p v-if="store.packsOn.length === 1" class="muted small">{{ t('settings.lastPackOn') }}</p>
     </section>
 
     <section v-if="adultPacks.length > 0" class="group">
-      <h3 class="group-title">{{ t('settings.adultPacks') }}</h3>
+      <h3 class="section-title">{{ t('settings.adultPacks') }}</h3>
       <p class="muted small">{{ t('settings.adultPacksHint') }}</p>
       <ToggleSwitch
         v-for="pack in adultPacks"
         :key="pack.id"
-        :checked="isAdultOn(pack.id)"
+        :checked="isOn(pack.id)"
         @change="(on) => store.setPackOn(pack.id, on)"
       >
-        {{ pack.name }}
-        <AdultPill />
-        <span class="muted small">{{ t('setup.packCards', { count: pack.cardCount }) }}</span>
+        <PackLabel :pack="pack" />
       </ToggleSwitch>
     </section>
 
@@ -96,12 +93,6 @@ const isAdultOn = (id: string) => store.adultPacksOn.some((pack) => pack.id === 
 
 .group + .group {
   border-top: var(--border);
-}
-
-.group-title {
-  margin: 0;
-  font-size: var(--font-body);
-  font-weight: inherit;
 }
 
 .chips {
