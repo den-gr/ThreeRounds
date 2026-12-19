@@ -32,6 +32,11 @@ export function setLocale(next: Locale): void {
   currentLocale.value = next
 }
 
+/** A language's own name ("English", "Italiano"), the same whatever the current language. */
+export function localeName(code: Locale): string {
+  return dictionaries[code].language.name
+}
+
 function lookup(dictionary: unknown, key: string): unknown {
   let node: unknown = dictionary
   for (const part of key.split('.')) {

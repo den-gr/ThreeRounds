@@ -92,6 +92,7 @@ Font sizes are written in `rem` (1 rem = 16 px at the phone's default text size)
 | `--font-countdown` | 120 px | The 3-2-1 number, on the face-down top card |
 | `--font-hero` | 48 px | "Three Rounds" on Home (until the logo arrives in M7) |
 | `--font-title` | 32 px | Screen titles ("Round 2", "Team A wins!") |
+| `--font-heading` | 24 px | Section headings inside a sheet (the Tutorial) |
 | `--font-timer` | 22 px | Timer number |
 | `--font-button` | 18 px | Button labels |
 | `--font-body` | 18 px | Normal text (handwritten fonts look smaller, so body is 18, not 16) |
@@ -179,11 +180,12 @@ Rules:
 | Some people find swiping awkward | Buttons always visible and equivalent; Practice mode to learn |
 
 ### 5.4 Practice mode look
-Same Play screen and components (no copy of the code), with these differences:
-- A ribbon at the top: "Practice · nothing counts".
-- No timer; instead live counters "✓ 4 · ← 2" and a small **Reset** link.
-- On the first card, a looping hint animation: a hand icon drags the card a little right ("Guessed") then left ("Skip"). It disappears after the first real swipe.
-- Big **Done** button at the very bottom.
+It looks like a real game: the same Play screen and components (no copy of the code), full screen on the paper background, sliding up over the screen it was opened from. The differences:
+- A ribbon pill "Practice · nothing counts" where the team pill is.
+- No timer; instead live counters "✓ 4 · ← 2" in a pill where the timer is.
+- The swipe hint "Swipe right = guessed · left = skip" where the round badge is.
+- On the first card, a looping hint animation: a hand icon drags the card a little right (the "Guessed" stamp shows) then left ("Skip"). It disappears after the first swipe or button tap.
+- One way out: a **Stop practice** button at the very bottom. No Reset.
 
 ---
 
@@ -243,15 +245,15 @@ Sounds tell the other players what's happening without looking at the screen. So
 
 | Screen | Look |
 |---|---|
-| Home | Full logo + "Three Rounds" in a large size. If a saved game exists, **Continue game** is the main (filled) button and **New game** is secondary; otherwise New game is the main button. Then **Tutorial** (secondary button) and **Settings** (small link). No Exit button on the web (GAMEPLAY §9). First launch: a note-style bubble "New here? Start with the Tutorial". Update banner (PWA) as a small card at the top, Home only |
-| Setup | White panels on paper: Teams (team pill, name field + player stepper − 2 +), Cards (30/40/50 chips), Packs (toggle chips with card count; adult packs in a separate collapsed group, see GAMEPLAY §3.1). No card-language choice for now (TECHNICAL §6). "Try the controls" link. Start button sticky at the bottom |
+| Home | Full logo + "Three Rounds" in a large size. If a saved game exists, **Continue game** is the main (filled) button and **New game** is secondary; otherwise New game is the main button. Then **Tutorial** (secondary button) and **Settings** (small underlined link on a white pill, §4.1). No Exit button on the web (GAMEPLAY §9). First launch: a note-style bubble "New here? Start with the Tutorial" above the buttons (blush, slightly tilted like a sticky note). Update banner (PWA) as a small card at the top, Home only |
+| Setup | White panels on paper: Teams (team pill, name field + player stepper − 2 +), Cards (30/40/50 chips), Packs (toggle chips with card count; adult packs in a separate collapsed group behind a "Show the 18+ packs" button, each chip with the "18+" pill, see GAMEPLAY §3.1). No card-language choice for now (TECHNICAL §6). "Try the controls" link. Start button sticky at the bottom |
 | Ready | **The whole screen takes the team's tint** (§4.1), so everyone sees whose turn it is from across the room. "Team B starts!" on the first turn, the team pill, a large "Player 2 describes", round badge, rule in one line, cards left, the two teams' scores side by side, "18+" pill if relevant, big Start. ☰ menu top right. Above Start, small white pills: "Swipe right = guessed · left = skip" and, the very first time (with sound on), "Sound off? Check your phone's silent mode" (§7) |
 | Play | §5 |
 | Paused | Paper background, card face down (lilac back) with the timer ring on it showing the remaining time, the time left in words, big Continue |
 | Review | Title **"End of turn"** (never "Time's up!": that is the commercial game's name). "+7" in the team color, a one-line hint, the turn's cards as small white rows with a round ✓ toggle (sage when counted; gray and struck through when not), Confirm button sticky at the bottom. It is its own screen (the `turnSummary` phase); from M5 it slides up like a sheet |
 | Round end | "End of round 1", two team columns with round points and total, scores counting up, the next round's badge and rule, Next |
 | Game end | Winner's tint fills the screen, the winner's team pill and "Team A wins!" (or "Draw!" on paper), pastel confetti, score table (a column per round, headed by the round's icon), Play again (main) / Home |
-| Overlays | Tutorial, Settings, Practice, Menu: a white sheet sliding up from the bottom over a dimmed screen (ink at 40% opacity), rounded top corners 22 px, a clear close (✕) button. Confirm dialogs: a centred white card, the safe choice on the left, the destructive choice on the right in `--color-danger` |
+| Overlays | Tutorial, Settings, Menu: a white sheet sliding up from the bottom over a dimmed screen (ink at 40% opacity), rounded top corners 22 px, a clear close (✕) button; a long one scrolls inside, its bottom buttons stay in view. The Tutorial's sections are divided by thin ink lines, each headed in `--font-heading` (24 px, under the sheet's 32 px title) with a small round lilac icon; the rounds show their badges with the rule under each, the "never the card's words" rule sits on a blush note, and Guessed / Skip use the round button colors. It ends with **Try the controls** (only when opened from Home) and **Back**, Settings with **Done**. Settings uses on/off switches (ink when on). Practice is full screen, like the Play screen (§5.4). Confirm dialogs: a centred white card, the safe choice on the left, the destructive choice on the right in `--color-danger` |
 
 **Adult content marker:** adult packs show a small "18+" pill (ink outline, white, no red, no warning icons) on their chip in setup, and the same pill on the Ready screen while an adult pack is in play. It's discreet, not alarming.
 
@@ -290,7 +292,7 @@ The logo exists in **three versions**, so it stays clear at every size. The over
 | 7 | App icon / logo | "Rounds + swipe" in three versions: full, simplified, mini (§9) | Confirmed |
 | 8 | Round icons | `messages`, `message`, `hand-stop`, shared with the logo | Confirmed |
 | 9 | Adult content marker | Discreet "18+" pill | Default |
-| 10 | Practice mode look | §5.4 | Default |
+| 10 | Practice mode look | Looks like a real game, one way out (Stop practice), no Reset (§5.4) | Confirmed |
 | 11 | Theme | One fixed light theme in v1 | Default |
 | 12 | CSS approach | Plain CSS + variables | Default |
 | 13 | Motion level | Medium (§6), respects Reduce motion | Default |

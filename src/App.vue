@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// Root component (TECHNICAL §5): shows the screen for the app screen or game phase, with the ☰
-// menu and the dialogs on top, and turns the Back button into "Leave game?" during a game (§5.2).
-// Also plays the game's sounds and pauses a turn when the page goes to the background (§7.2).
+// Root component (TECHNICAL §5): shows the screen for the app screen or game phase, with the
+// overlays on top (☰ menu, Tutorial, Settings, Practice, dialogs). The Back button closes the top
+// overlay, and during a game asks "Leave game?" (§5.2). Also plays the game's sounds and pauses a
+// turn when the page goes to the background (§7.2).
 import { IconMenu2 } from '@tabler/icons-vue'
 import { computed, onUnmounted, ref, watch, type Component } from 'vue'
 import BaseButton from '@/components/BaseButton.vue'
@@ -10,6 +11,9 @@ import type { GamePhase } from '@/core/types'
 import { t } from '@/i18n'
 import ConfirmDialog from '@/overlays/ConfirmDialog.vue'
 import GameMenu from '@/overlays/GameMenu.vue'
+import PracticeOverlay from '@/overlays/PracticeOverlay.vue'
+import SettingsOverlay from '@/overlays/SettingsOverlay.vue'
+import TutorialOverlay from '@/overlays/TutorialOverlay.vue'
 import GameEndScreen from '@/screens/GameEndScreen.vue'
 import HomeScreen from '@/screens/HomeScreen.vue'
 import RoundEndScreen from '@/screens/RoundEndScreen.vue'
@@ -39,11 +43,10 @@ const PHASE_SCREENS: Record<GamePhase, Component> = {
   gameEnd: GameEndScreen,
 }
 
-const currentScreen = computed<Component>(() => {
-  if (store.screen === 'setup') return SetupScreen
-  if (store.screen === 'game' && store.game) return PHASE_SCREENS[store.game.phase]
-  return HomeScreen
-})
+/** The screen of the game phase; Home and Setup are shown on their own (they open overlays). */
+const phaseScreen = computed<Component | null>(() =>
+  store.screen === 'game' && store.game ? PHASE_SCREENS[store.game.phase] : null,
+)
 
 /**
  * The team whose tint fills the background (STYLE §4.1): the team about to play on Ready, the
@@ -68,37 +71,56 @@ const showMenuButton = computed(() => {
 })
 
 // Overlays are local to this component: never part of the game state, never saved (TECHNICAL §5).
-const menuOpen = ref(false)
+type Overlay = 'menu' | 'tutorial' | 'settings' | 'practice'
+/** The open overlays, the top one last: closing Practice opened from the Tutorial shows it again. */
+const overlays = ref<Overlay[]>([])
 const dialog = ref<'leaveGame' | 'endGame' | null>(null)
+const isOpen = (overlay: Overlay) => overlays.value.includes(overlay)
+
+function openOverlay(overlay: Overlay): void {
+  overlays.value = [...overlays.value, overlay]
+}
+
+function closeTopOverlay(): void {
+  overlays.value = overlays.value.slice(0, -1)
+}
+
+/** From the ☰ menu: the menu closes, the chosen overlay opens in its place. */
+function openFromMenu(overlay: Overlay): void {
+  overlays.value = [overlay]
+}
 
 function closeOverlays(): void {
-  menuOpen.value = false
+  overlays.value = []
   dialog.value = null
 }
 
-/** Back pressed outside Home: Setup and Game end go Home; a game in progress asks first. */
+/**
+ * Back pressed: it closes what is on top (a dialog, then an overlay). With nothing open, Setup
+ * and Game end go Home, and a game in progress asks "Leave game?" first.
+ */
 function handleBack(): void {
-  if (store.screen === 'setup' || store.game?.phase === 'gameEnd') {
-    store.goHome()
-    return
-  }
-  menuOpen.value = false
-  dialog.value = 'leaveGame'
-  armBackGuard(handleBack) // Back used up the guard: keep catching it while the dialog is open
+  if (dialog.value) dialog.value = null
+  else if (overlays.value.length > 0) closeTopOverlay()
+  else if (store.screen === 'setup' || store.game?.phase === 'gameEnd') store.goHome()
+  else dialog.value = 'leaveGame'
+  updateBackGuard() // Back used up the guard: catch the next one too, if still needed
+}
+
+/** Back is caught outside Home, and on Home while an overlay is open (TECHNICAL §5.2). */
+function updateBackGuard(): void {
+  if (store.screen !== 'home' || overlays.value.length > 0) armBackGuard(handleBack)
+  else disarmBackGuard()
 }
 
 watch(
   () => store.screen,
-  (screen) => {
-    closeOverlays()
-    if (screen === 'home') disarmBackGuard()
-    else armBackGuard(handleBack)
-  },
-  { immediate: true },
+  () => closeOverlays(),
 )
+watch([() => store.screen, () => overlays.value.length], updateBackGuard, { immediate: true })
 
 function askEndGame(): void {
-  menuOpen.value = false
+  overlays.value = []
   dialog.value = 'endGame'
 }
 
@@ -122,7 +144,7 @@ function endGame(): void {
   />
 
   <header v-if="showMenuButton" class="app-bar">
-    <BaseButton :aria-label="t('menu.open')" @click="menuOpen = true">
+    <BaseButton :aria-label="t('menu.open')" @click="openOverlay('menu')">
       <IconMenu2 aria-hidden="true" />
     </BaseButton>
   </header>
@@ -130,10 +152,26 @@ function endGame(): void {
   <!-- Only the new screen animates: the old one goes at once, so nothing waits (the 3-2-1 keeps
        its full time) and no card of the next turn shows while the Play screen leaves. -->
   <Transition :name="screenTransition">
-    <component :is="currentScreen" />
+    <component :is="phaseScreen" v-if="phaseScreen" />
+    <SetupScreen v-else-if="store.screen === 'setup'" @practice="openOverlay('practice')" />
+    <HomeScreen v-else @tutorial="openOverlay('tutorial')" @settings="openOverlay('settings')" />
   </Transition>
 
-  <GameMenu v-if="menuOpen" @close="menuOpen = false" @home="leaveGame" @end-game="askEndGame" />
+  <GameMenu
+    v-if="isOpen('menu')"
+    @close="closeTopOverlay"
+    @tutorial="openFromMenu('tutorial')"
+    @home="leaveGame"
+    @end-game="askEndGame"
+  />
+  <TutorialOverlay
+    v-if="isOpen('tutorial')"
+    :with-practice="store.screen !== 'game'"
+    @close="closeTopOverlay"
+    @practice="openOverlay('practice')"
+  />
+  <SettingsOverlay v-if="isOpen('settings')" @close="closeTopOverlay" />
+  <PracticeOverlay v-if="isOpen('practice')" @close="closeTopOverlay" />
   <ConfirmDialog
     v-if="dialog === 'leaveGame'"
     :title="t('leaveGame.title')"

@@ -1,19 +1,20 @@
-// Pinia store for settings and the last setup choices (TECHNICAL §7.1). Saved forever; on load
-// every field is checked and a missing or invalid one falls back to its default.
+// Pinia store for settings and the last setup choices (TECHNICAL §7.1): language, sound, the packs
+// switched on, hint flags. Saved forever; on load every field is checked and a missing or invalid
+// one falls back to its default.
 import { defineStore } from 'pinia'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   CARD_COUNT_OPTIONS,
   DEFAULT_CARD_COUNT,
   DEFAULT_PLAYERS_PER_TEAM,
 } from '@/config/game.config'
 import { DEFAULT_LOCALE, isSupportedLocale, type Locale } from '@/config/locales.config'
-import { cleanTeamName, isValidPlayerCount } from '@/core/setup'
+import { cleanTeamName, isValidPlayerCount, switchedOnPacks, switchPack } from '@/core/setup'
 import type { GameSetup, Team } from '@/core/types'
 import { isRecord } from '@/core/validation'
-import { setLocale, t } from '@/i18n'
+import { locale, setLocale, t } from '@/i18n'
 import { setSoundEnabled } from '@/services/feedback.service'
-import { findPack } from '@/services/packs.service'
+import { findPack, packsForLanguage } from '@/services/packs.service'
 import { loadSettings, saveSettings } from '@/services/storage.service'
 
 export interface AppSettings {
@@ -24,8 +25,13 @@ export interface AppSettings {
   /** Last team names and sizes. */
   teams: [Team, Team]
   soundOn: boolean
+  /**
+   * Packs switched off in Settings: Setup and Practice don't offer them (GAMEPLAY §9). The ones
+   * switched off are stored, not the ones on, so a pack added later starts switched on.
+   */
+  packsOff: string[]
+  /** "New here? Start with the Tutorial" on Home, until the first tap on a Home button. */
   firstLaunchHintSeen: boolean
-  practiceHintSeen: boolean
   /** "Sound off? Check your phone's silent mode" on the Ready screen, shown once (STYLE §7). */
   silentHintSeen: boolean
 }
@@ -40,13 +46,16 @@ export function defaultSettings(): AppSettings {
       { name: t('teams.defaultNameB'), playerCount: DEFAULT_PLAYERS_PER_TEAM },
     ],
     soundOn: true,
+    packsOff: [],
     firstLaunchHintSeen: false,
-    practiceHintSeen: false,
     silentHintSeen: false,
   }
 }
 
-/** Only ids of existing, non-adult packs: adult packs are never remembered (GAMEPLAY §3.1). */
+/**
+ * Only ids of existing, non-adult packs: adult packs are never remembered (GAMEPLAY §3.1), and
+ * Settings never lists them.
+ */
 function nonAdultPackIds(ids: unknown): string[] {
   if (!Array.isArray(ids)) return []
   return ids.filter((id): id is string => typeof id === 'string' && findPack(id)?.adult === false)
@@ -77,8 +86,8 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     cardCount: isCardCountOption(raw.cardCount) ? raw.cardCount : defaults.cardCount,
     teams: [cleanTeam(teams[0], defaults.teams[0]), cleanTeam(teams[1], defaults.teams[1])],
     soundOn: bool(raw.soundOn, defaults.soundOn),
+    packsOff: nonAdultPackIds(raw.packsOff),
     firstLaunchHintSeen: bool(raw.firstLaunchHintSeen, defaults.firstLaunchHintSeen),
-    practiceHintSeen: bool(raw.practiceHintSeen, defaults.practiceHintSeen),
     silentHintSeen: bool(raw.silentHintSeen, defaults.silentHintSeen),
   }
 }
@@ -115,12 +124,18 @@ export const useSettingsStore = defineStore('settings', () => {
     })
   }
 
-  function markFirstLaunchHintSeen(): void {
-    update({ firstLaunchHintSeen: true })
+  /** The packs of the card language, for Settings, Setup and Practice (TECHNICAL §6). */
+  const languagePacks = computed(() => packsForLanguage(locale.value))
+  /** The card language's packs switched on in Settings, never adult ones (GAMEPLAY §9). */
+  const packsOn = computed(() => switchedOnPacks(languagePacks.value, settings.value.packsOff))
+
+  /** Switch a pack on or off in Settings. Switching off the last pack that is on is refused. */
+  function setPackOn(packId: string, on: boolean): void {
+    update({ packsOff: switchPack(languagePacks.value, settings.value.packsOff, packId, on) })
   }
 
-  function markPracticeHintSeen(): void {
-    update({ practiceHintSeen: true })
+  function markFirstLaunchHintSeen(): void {
+    if (!settings.value.firstLaunchHintSeen) update({ firstLaunchHintSeen: true })
   }
 
   function markSilentHintSeen(): void {
@@ -129,11 +144,13 @@ export const useSettingsStore = defineStore('settings', () => {
 
   return {
     settings,
+    languagePacks,
+    packsOn,
     setUiLocale,
     setSoundOn,
+    setPackOn,
     rememberSetup,
     markFirstLaunchHintSeen,
-    markPracticeHintSeen,
     markSilentHintSeen,
   }
 })

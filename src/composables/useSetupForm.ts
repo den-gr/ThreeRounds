@@ -1,5 +1,6 @@
-// The Setup form (GAMEPLAY §3): the choices being edited, the number of different cards in the
-// chosen packs, and whether Start is allowed. Choices stay in the form until Start is pressed.
+// The Setup form (GAMEPLAY §3): the choices being edited (packs switched on in Settings, plus the
+// 18+ group once confirmed), the number of different cards in the chosen packs, and whether Start
+// is allowed. Choices stay in the form until Start is pressed.
 import { computed, ref, watch } from 'vue'
 import {
   CARD_COUNT_OPTIONS,
@@ -14,19 +15,29 @@ import {
   tooManyPlayers,
 } from '@/core/setup'
 import type { GameSetup, Team } from '@/core/types'
-import { locale, t } from '@/i18n'
-import { packsForLanguage } from '@/services/packs.service'
+import { t } from '@/i18n'
 import { useGameStore } from '@/stores/game.store'
 import { useSettingsStore } from '@/stores/settings.store'
 
 export function useSetupForm() {
   const gameStore = useGameStore()
-  const last = useSettingsStore().settings
+  const settingsStore = useSettingsStore()
+  const last = settingsStore.settings
 
-  /** The card language follows the UI language for now (TECHNICAL §6). 18+ packs come in M6. */
-  const offeredPacks = computed(() => packsForLanguage(locale.value).filter((pack) => !pack.adult))
+  /** The card language's packs switched on in Settings (card language: TECHNICAL §6). */
+  const offeredPacks = computed(() => settingsStore.packsOn)
+  /** The card language's 18+ packs, in their own group (GAMEPLAY §3.1). */
+  const adultPacks = computed(() => settingsStore.languagePacks.filter((pack) => pack.adult))
+  /**
+   * The 18+ group opens only after the players confirm their age, and only for this Setup: the
+   * confirmation is never saved, so every new Setup starts with the group closed.
+   */
+  const adultPacksShown = ref(false)
+  function showAdultPacks(): void {
+    adultPacksShown.value = true
+  }
 
-  // The choices, starting from the last game's (GAMEPLAY §3 defaults).
+  // The choices, starting from the last game's (GAMEPLAY §3 defaults). Never an adult pack.
   const packIds = ref<string[]>(defaultPackIds(last.lastPackIds, offeredPacks.value))
   const chosenCardCount = ref(last.cardCount)
   const teams = ref<[Team, Team]>([{ ...last.teams[0] }, { ...last.teams[1] }])
@@ -105,7 +116,9 @@ export function useSetupForm() {
     if (chosen.has(id)) chosen.delete(id)
     else chosen.add(id)
     // Keep the order of the list, so the same choice always gives the same card pool.
-    packIds.value = offeredPacks.value.map((pack) => pack.id).filter((packId) => chosen.has(packId))
+    packIds.value = [...offeredPacks.value, ...adultPacks.value]
+      .map((pack) => pack.id)
+      .filter((packId) => chosen.has(packId))
   }
 
   async function start(): Promise<void> {
@@ -120,6 +133,9 @@ export function useSetupForm() {
 
   return {
     offeredPacks,
+    adultPacks,
+    adultPacksShown,
+    showAdultPacks,
     packIds,
     chosenCardCount,
     cardCount,

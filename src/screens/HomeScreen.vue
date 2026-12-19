@@ -1,14 +1,18 @@
 <script setup lang="ts">
 // Home (GAMEPLAY §9, STYLE §8): the name in large letters (the logo joins in M7), Continue game
-// when an unfinished game is saved, New game, and the one-time note when an old saved game was
-// deleted (TECHNICAL §7.1). Tutorial and Settings come in M6.
+// when an unfinished game is saved, New game, Tutorial and a small Settings link. The first time,
+// a note suggests the Tutorial; and a one-time note says when an old saved game was deleted
+// (TECHNICAL §7.1). Tutorial and Settings open on top of Home (App.vue shows them).
 import { ref } from 'vue'
 import BaseButton from '@/components/BaseButton.vue'
 import { t } from '@/i18n'
 import ConfirmDialog from '@/overlays/ConfirmDialog.vue'
 import { useGameStore } from '@/stores/game.store'
+import { useSettingsStore } from '@/stores/settings.store'
 
+const emit = defineEmits<{ tutorial: []; settings: [] }>()
 const store = useGameStore()
+const settings = useSettingsStore()
 const confirmingDiscard = ref(false)
 
 /** With a saved game, New game first asks to discard it. */
@@ -33,13 +37,19 @@ function discardAndSetUp(): void {
       <BaseButton @click="store.dismissOutdatedNote()">{{ t('common.ok') }}</BaseButton>
     </div>
 
-    <div class="screen-actions home-actions">
+    <!-- Any tap on these buttons means the player found their way: the first-launch note goes. -->
+    <div class="screen-actions home-actions" @click.capture="settings.markFirstLaunchHintSeen()">
+      <p v-if="!settings.settings.firstLaunchHintSeen" class="note">
+        {{ t('home.firstLaunchHint') }}
+      </p>
       <BaseButton v-if="store.canContinue" variant="primary" @click="store.continueGame()">
         {{ t('home.continueGame') }}
       </BaseButton>
       <BaseButton :variant="store.canContinue ? 'secondary' : 'primary'" @click="newGame">
         {{ t('home.newGame') }}
       </BaseButton>
+      <BaseButton @click="emit('tutorial')">{{ t('home.tutorial') }}</BaseButton>
+      <BaseButton variant="link" @click="emit('settings')">{{ t('home.settings') }}</BaseButton>
     </div>
 
     <ConfirmDialog
@@ -66,5 +76,18 @@ function discardAndSetUp(): void {
 /* In the thumb zone, but lifted off the bottom edge so they don't feel pushed out of the screen. */
 .home-actions {
   margin-bottom: var(--space-home-bottom);
+}
+
+/* A sticky note on the table, pointing at the Tutorial below it. */
+.note {
+  align-self: center;
+  margin-bottom: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border: var(--border);
+  border-radius: var(--radius-button);
+  background: var(--color-stack-2);
+  box-shadow: var(--shadow-soft);
+  text-align: center;
+  transform: rotate(var(--note-rotate));
 }
 </style>

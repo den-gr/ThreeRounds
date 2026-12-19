@@ -1,18 +1,26 @@
 <script setup lang="ts">
 // Setup (GAMEPLAY §3, STYLE §8): white panels on paper for the teams, the number of cards and the
-// card packs (as chips), then Start at the bottom. The form logic lives in useSetupForm.
-import { IconArrowLeft } from '@tabler/icons-vue'
+// card packs (as chips), the 18+ group behind an age confirmation, Try the controls, then Start at
+// the bottom. The form logic lives in useSetupForm.
+import { IconArrowLeft, IconChevronDown } from '@tabler/icons-vue'
+import { ref } from 'vue'
+import AdultPill from '@/components/AdultPill.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import ChoiceChip from '@/components/ChoiceChip.vue'
 import TeamFields from '@/components/TeamFields.vue'
 import { useSetupForm } from '@/composables/useSetupForm'
 import { CARD_COUNT_OPTIONS } from '@/config/game.config'
 import { t } from '@/i18n'
+import ConfirmDialog from '@/overlays/ConfirmDialog.vue'
 import { useGameStore } from '@/stores/game.store'
 
+const emit = defineEmits<{ practice: [] }>()
 const store = useGameStore()
 const {
   offeredPacks,
+  adultPacks,
+  adultPacksShown,
+  showAdultPacks,
   packIds,
   chosenCardCount,
   cardCount,
@@ -28,6 +36,14 @@ const {
   togglePack,
   start,
 } = useSetupForm()
+
+/** "Confirm that all players are 18 or older" is open (GAMEPLAY §3.1). */
+const confirmingAge = ref(false)
+
+function confirmAge(): void {
+  confirmingAge.value = false
+  showAdultPacks()
+}
 </script>
 
 <template>
@@ -94,7 +110,41 @@ const {
           }}</span>
         </ChoiceChip>
       </div>
+
+      <!-- 18+ packs: a closed group, opened only after the age confirmation (GAMEPLAY §3.1). -->
+      <template v-if="adultPacks.length > 0">
+        <hr class="divider" />
+        <BaseButton
+          v-if="!adultPacksShown"
+          class="adult-toggle"
+          :aria-expanded="false"
+          @click="confirmingAge = true"
+        >
+          {{ t('setup.showAdultPacks') }}
+          <IconChevronDown class="icon" aria-hidden="true" />
+        </BaseButton>
+        <template v-else>
+          <h3 class="section-title">{{ t('setup.adultPacks') }}</h3>
+          <div class="chips">
+            <ChoiceChip
+              v-for="pack in adultPacks"
+              :key="pack.id"
+              type="checkbox"
+              :checked="packIds.includes(pack.id)"
+              @change="togglePack(pack.id)"
+            >
+              {{ pack.name }}
+              <AdultPill />
+              <span class="pack-count small">{{
+                t('setup.packCards', { count: pack.cardCount })
+              }}</span>
+            </ChoiceChip>
+          </div>
+        </template>
+      </template>
     </section>
+
+    <BaseButton variant="link" @click="emit('practice')">{{ t('setup.tryControls') }}</BaseButton>
 
     <div class="screen-actions sticky">
       <p v-if="counting" class="panel muted" role="status">{{ t('setup.counting') }}</p>
@@ -103,6 +153,17 @@ const {
         {{ t('setup.start') }}
       </BaseButton>
     </div>
+
+    <ConfirmDialog
+      v-if="confirmingAge"
+      :title="t('adultConfirm.title')"
+      :message="t('adultConfirm.message')"
+      :confirm-label="t('adultConfirm.confirm')"
+      :cancel-label="t('common.cancel')"
+      :danger="false"
+      @confirm="confirmAge"
+      @cancel="confirmingAge = false"
+    />
   </section>
 </template>
 
@@ -137,5 +198,9 @@ const {
 
 .pack-count {
   opacity: var(--opacity-muted);
+}
+
+.adult-toggle {
+  align-self: flex-start;
 }
 </style>

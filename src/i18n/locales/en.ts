@@ -4,10 +4,18 @@ export const en = {
   app: {
     name: 'Three Rounds',
   },
+  /** This language's own name, as Settings lists it ("English", "Italiano"…). */
+  language: {
+    name: 'English',
+  },
   common: {
     cancel: 'Cancel',
     ok: 'OK',
     close: 'Close',
+    back: 'Back',
+    done: 'Done',
+    /** The discreet marker of adult content (STYLE §8). */
+    adult: '18+',
   },
   teams: {
     defaultNameA: 'Team A',
@@ -24,8 +32,8 @@ export const en = {
     },
     /** The rule in one line, under the badge on the Ready screen. */
     long: {
-      describe: "Any words, except the card's own words",
-      oneWord: 'Exactly one word per card',
+      describe: "Any words, but not the card's words, parts or translations",
+      oneWord: "Exactly one word per card, not the card's words or parts",
       mime: 'No words, no sounds',
     },
   },
@@ -37,6 +45,9 @@ export const en = {
     discardTitle: 'Discard the current game?',
     discardMessage: 'The unfinished game will be deleted.',
     discardConfirm: 'Discard',
+    tutorial: 'Tutorial',
+    settings: 'Settings',
+    firstLaunchHint: 'New here? Start with the Tutorial',
   },
   setup: {
     title: 'New game',
@@ -61,17 +72,66 @@ export const en = {
       cardCountTooHigh: 'These packs have only {count} different cards: choose fewer cards.',
       sameTeamNames: 'The two teams need different names.',
     },
+    tryControls: 'Try the controls',
+    adultPacks: '18+ packs',
+    showAdultPacks: 'Show the 18+ packs',
     start: 'Start',
+  },
+  adultConfirm: {
+    title: '18+ packs',
+    message: 'These packs contain adult content. Confirm that all players are 18 or older.',
+    confirm: 'Confirm',
   },
   menu: {
     open: 'Menu',
     title: 'Menu',
+    tutorial: 'Tutorial',
     home: 'Home',
     homeHint: 'The game stays saved',
     endGame: 'End game',
     /** The sound switch shows its current state. */
     soundOn: 'Sound on',
     soundOff: 'Sound off',
+  },
+  settings: {
+    title: 'Settings',
+    language: 'Language',
+    sound: 'Sound',
+    packs: 'Card packs',
+    packsHint: 'Only the packs switched on are offered in a new game and in Practice.',
+    lastPackOn: 'At least one pack stays on.',
+  },
+  tutorial: {
+    title: 'How to play',
+    goalTitle: 'The goal',
+    goal: 'A competitive party game for two teams: guess as many cards as you can. Every guessed card is a point, and after three rounds the team with more points wins.',
+    teamsTitle: 'Teams and turns',
+    teams:
+      'Best with {min} to {recommended} players, split into two teams (more can play too). The teams share one phone and take turns. In each turn, one player describes the cards and their team guesses as many as they can in {seconds} seconds. The app says who describes next.',
+    roundsTitle: 'Three rounds, same cards',
+    rounds: 'The same cards are played in every round, with a stricter rule each time:',
+    forbiddenWords:
+      'In rounds 1 and 2, never say a word written on the card, a part of it ("sun" for "Sunflower") or a translation of it into another language.',
+    mistakeTitle: 'Broke the rule?',
+    mistake:
+      "If the describer breaks the round's rule, they must skip the card: it comes back later. If the team guessed it anyway, untick it in the review.",
+    swipeTitle: 'Guessed or skip',
+    swipe: 'Swipe the card, or tap the buttons under it:',
+    swipeRight: 'Right, or Guessed: your team got it.',
+    swipeLeft: 'Left, or Skip: the card goes back and comes again later.',
+    timeLimit: 'A guess counts only if it is swiped before the timer reaches 0.',
+    reviewTitle: 'Check the turn',
+    review:
+      'After each turn, everyone checks the guessed cards together. If a rule was broken, untick the card: it goes back into the deck. Points count when you press Confirm.',
+    tryControls: 'Try the controls',
+  },
+  practice: {
+    ribbon: 'Practice · nothing counts',
+    /** Read out instead of the ✓ 4 · ← 2 counters. */
+    counts: 'Guessed {guessed} · Skipped {skipped}',
+    loading: 'Shuffling the cards…',
+    noCards: 'No cards to practise with: switch more packs on in Settings.',
+    stop: 'Stop practice',
   },
   endGame: {
     title: 'End this game?',

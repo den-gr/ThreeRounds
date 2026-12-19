@@ -53,6 +53,17 @@ describe('starting a game', () => {
     expect(useSettingsStore().settings.lastPackIds).toEqual(setup.packIds)
   })
 
+  it('knows when an 18+ pack is in play, and keeps it for Play again', async () => {
+    const store = useGameStore()
+    await store.startGame(setup)
+    expect(store.adultInPlay).toBe(false)
+    await store.startGame({ ...setup, packIds: ['en-movies', 'en-after-dark'] })
+    expect(store.adultInPlay).toBe(true)
+    await store.playAgain()
+    expect(store.adultInPlay).toBe(true)
+    expect(useSettingsStore().settings.lastPackIds).toEqual(['en-movies']) // never remembered
+  })
+
   it('refuses packs without enough cards and changes nothing', async () => {
     const store = useGameStore()
     expect(await store.startGame({ ...setup, packIds: ['xx-nope'] })).toBe(false)

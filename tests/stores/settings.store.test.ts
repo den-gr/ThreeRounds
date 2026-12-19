@@ -1,4 +1,5 @@
-// Tests for stores/settings.store.ts: defaults, checking saved values, never remembering adult packs.
+// Tests for stores/settings.store.ts: defaults, checking saved values, packs switched on and off,
+// never remembering adult packs.
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_CARD_COUNT } from '@/config/game.config'
@@ -56,13 +57,16 @@ describe('sanitizeSettings', () => {
         { name: '', playerCount: 99 },
       ],
       soundOn: false,
+      packsOff: ['en-animals', adultPack.id, 'xx-gone'],
       firstLaunchHintSeen: 'yes',
+      practiceHintSeen: true, // a setting of older versions, dropped
     })
     expect(result).toEqual({
       ...defaultSettings(),
       lastPackIds: ['en-movies'],
       teams: [{ name: 'Cats', playerCount: 3 }, defaultSettings().teams[1]],
       soundOn: false,
+      packsOff: ['en-animals'],
     })
   })
 })
@@ -78,6 +82,24 @@ describe('useSettingsStore', () => {
     useSettingsStore().markFirstLaunchHintSeen()
     setActivePinia(createPinia()) // like a reload
     expect(useSettingsStore().settings.firstLaunchHintSeen).toBe(true)
+  })
+
+  it('switches packs off and on, keeping at least one on and never listing adult packs', () => {
+    const store = useSettingsStore()
+    const ids = () => store.packsOn.map((pack) => pack.id)
+    const all = ids()
+    expect(all).toContain('en-movies')
+    expect(store.packsOn.every((pack) => !pack.adult)).toBe(true)
+
+    store.setPackOn('en-movies', false)
+    expect(ids()).not.toContain('en-movies')
+    for (const id of all) store.setPackOn(id, false)
+    expect(ids()).toHaveLength(1) // the last one stays on
+
+    store.setPackOn('en-movies', true)
+    expect(ids()).toContain('en-movies')
+    setActivePinia(createPinia()) // like a reload
+    expect(useSettingsStore().settings.packsOff).toEqual(store.settings.packsOff)
   })
 
   it('remembers the setup of a game, but never adult packs', () => {

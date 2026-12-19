@@ -137,7 +137,9 @@ three-rounds/
 │   ├── packs/                    # Card packs: content only, no logic (see §6.2)
 │   │   └── en/
 │   │       ├── movies.json
-│   │       └── famous-people.json
+│   │       ├── famous-people.json
+│   │       ├── animals.json
+│   │       └── after-dark.json       # 18+ (adult: true)
 │   ├── i18n/                     # UI texts: every user-visible string lives here (see §6.1)
 │   │   ├── index.ts              # t() helper, current locale, fallback to English
 │   │   └── locales/
@@ -149,7 +151,8 @@ three-rounds/
 │   │   ├── scoring.ts            # Scores per team per round from confirmed turn logs
 │   │   ├── rotation.ts           # Which team and player number plays next
 │   │   ├── random.ts             # Shuffle helper (Fisher–Yates), injectable random for tests
-│   │   ├── setup.ts              # Setup rules: available card counts, team names, default packs, can Start
+│   │   ├── setup.ts              # Setup rules: packs switched on, card counts, team names, default packs, can Start
+│   │   ├── practice.ts           # Practice deck: loops forever, counts actions, leaves out the game's cards
 │   │   ├── streak.ts             # Guesses in a row this turn (for the rising chime, never for points)
 │   │   └── validation.ts         # Checks pack files and saved games (shared with the pack index plugin)
 │   ├── stores/
@@ -165,6 +168,7 @@ three-rounds/
 │   ├── composables/              # Reusable Vue logic
 │   │   ├── useCountdown.ts       # Reactive countdown based on timestamps
 │   │   ├── useGameFeedback.ts    # Plays the sound/vibration of each game change (guess, skip, time up…)
+│   │   ├── usePractice.ts        # Practice: loads its cards, plays each action's sound
 │   │   ├── useSetupForm.ts       # The Setup choices being edited, card count of the chosen packs, Start
 │   │   └── useSwipeCard.ts       # Pointer-event drag, thresholds, commit/spring-back, keyboard arrows
 │   ├── screens/                  # One component per game phase (full screen)
@@ -178,12 +182,15 @@ three-rounds/
 │   │   └── GameEndScreen.vue
 │   ├── overlays/                 # Shown on top of any screen; never change the game phase
 │   │   ├── PracticeOverlay.vue   # Practice mode: reuses the Play components, never touches game state
-│   │   ├── TutorialOverlay.vue   # Short rules + "Try the controls" button
-│   │   ├── SettingsOverlay.vue
+│   │   ├── TutorialOverlay.vue   # Short rules + Back ("Try the controls" too, outside a game)
+│   │   ├── SettingsOverlay.vue   # UI language, sound, card packs switched on/off
 │   │   ├── GameMenu.vue          # ☰ menu (outside Play and Game end)
 │   │   └── ConfirmDialog.vue     # Reusable "Are you sure?" dialog (end game, 18+, new game…)
 │   ├── components/               # Small reusable UI pieces
-│   │   ├── CardStack.vue         # Pile + swipeable top card, flight of a swiped card
+│   │   ├── BottomSheet.vue       # The sheet sliding up for the menu, Tutorial and Settings
+│   │   ├── ToggleSwitch.vue      # On/off switch with its label (Settings)
+│   │   ├── AdultPill.vue         # The discreet "18+" marker
+│   │   ├── CardStack.vue         # Pile + swipeable top card, flight of a swiped card, Practice hint
 │   │   ├── CardFace.vue          # A card's word, pack and Guessed/Skip stamps
 │   │   ├── GuessBurst.vue        # Sage dots bursting from a guessed card
 │   │   ├── ScorePop.vue          # "+1" floating up from the team pill
@@ -279,14 +286,17 @@ stateDiagram-v2
 - Ending a game early (menu → End game) isn't an engine transition. The store deletes the saved game and goes Home (GAMEPLAY §7).
 
 ### 5.2 Back button
-On a phone, the system Back gesture/button would leave the site. Outside Home, `backGuard.service` pushes one history entry and listens to `popstate`:
-- **During a game** (every game phase except Game end): Back opens the "Leave game?" dialog instead (Leave → Home, the game stays saved; Stay → nothing). The Back press used up the extra entry, so it is pushed again while the dialog is open.
-- **On Setup and on Game end**: Back returns to Home (there is no game to leave, or it's already over and deleted).
-- **On Home**: Back behaves normally: the extra entry is removed (also one left over from before a reload).
+On a phone, the system Back gesture/button would leave the site. Outside Home, and on Home while an overlay is open, `backGuard.service` pushes one history entry and listens to `popstate`. The Back press uses up the extra entry, so it is pushed again whenever Back must stay caught.
+- **A dialog or an overlay is open** (any screen, Home included): Back closes the one on top, like its ✕ or Cancel. Practice opened from the Tutorial closes back to the Tutorial.
+- **During a game** (every game phase except Game end), nothing open: Back opens the "Leave game?" dialog instead (Leave → Home, the game stays saved; Stay → nothing).
+- **On Setup and on Game end**, nothing open: Back returns to Home (there is no game to leave, or it's already over and deleted).
+- **On Home**, nothing open: Back behaves normally: the extra entry is removed (also one left over from before a reload).
 
 ```mermaid
 flowchart LR
-    screen{Screen?} -->|Home| normal[Back leaves the site, as normal]
+    open{"Dialog or overlay open?"} -->|yes| close[Back closes the one on top]
+    open -->|no| screen{Screen?}
+    screen -->|Home| normal[Back leaves the site, as normal]
     screen -->|Setup or Game end| home[Back → Home]
     screen -->|other game phases| ask["Back → 'Leave game?'"]
     ask -->|Leave| home2[Home, game stays saved]
@@ -369,7 +379,7 @@ One JSON file = one pack. Example `src/packs/en/movies.json`:
 ### 7.1 How
 - Two separate saved items (keys in `storage.config.ts`):
   - **game**: the whole `GameState`; deleted when a game ends or is ended from the menu.
-  - **settings**: UI language, last **non-adult** packs, the packs switched off in Settings (GAMEPLAY §9), number of cards, team sizes and names, sound on/off, "first launch hint seen", "practice hint seen", "silent-mode hint seen"; kept forever. The 18+ confirmation is **never** saved.
+  - **settings**: UI language, last **non-adult** packs, the packs switched off in Settings (GAMEPLAY §9), number of cards, team sizes and names, sound on/off, "first launch hint seen", "silent-mode hint seen"; kept forever. A setting an older version saved and this one doesn't know is dropped. The 18+ confirmation is **never** saved.
 - `GameState` is a plain serializable object (no classes, no functions, no `Date` objects; times as numbers in ms).
 - The game store saves the game together with the Setup choices it came from (needed for Play again). It saves on **every state change** (a synchronous Vue `watch` on the store state) and also on `visibilitychange → hidden` / `pagehide` (the last reliable moment on mobile).
 - On app start the app always opens on **Home**. If a valid saved game exists, Home shows **Continue game** as the main button; Continue restores the saved phase. **New game** with a saved game asks "Discard the current game?" first.
@@ -403,7 +413,7 @@ One JSON file = one pack. Example `src/packs/en/movies.json`:
 - Disable accidental zoom / text selection on game controls; prevent pull-to-refresh and page scroll during a turn (`overscroll-behavior: none`, `touch-action: none` on the card).
 - **Screen Wake Lock API** during a turn so the screen doesn't dim. Re-acquire it after the tab becomes visible again. Fail silently if unsupported.
 - Vibration per action where supported (Android, STYLE §7). iOS has no vibration API → sound only.
-- Audio must be "unlocked" by a user tap before it can play, on iOS and on Android (handled in `feedback.service.ts`). For a finger, only the lift counts as a tap (`pointerup`, `touchend`, `click`), not the touch down; and iOS can stop the audio again later, so every tap wakes it while it isn't running.
+- Audio must be "unlocked" by a user tap before it can play, on iOS and on Android (handled in `feedback.service.ts`). For a finger, only the lift counts as a tap (`pointerup`, `touchend`, `click`), not the touch-down; and iOS can stop the audio again later, so every tap wakes it while it isn't running.
 
 ### 8.1 PWA (installable + offline)
 - `vite-plugin-pwa` generates the manifest and a service worker.
@@ -531,7 +541,7 @@ Recommended route: **Capacitor** (wraps the same Vue web app into iOS/Android ap
 
 ## 14. Implementation plan
 
-Build in this order. Each milestone ends with something that runs, a commit, and an updated `ARCHITECTURE.md`. Deploying early (M0) means problems with GitHub Pages show up on day one, not at the end.
+Build in this order. Each milestone ends with something that runs, a commit, and an updated `ARCHITECTURE.md`. Deploying early (M0) means problems with GitHub Pages show up on day one, not at the end. M6 was built before M5: after the first phone test, Settings and the Tutorial on Home mattered more than the last motion polish.
 
 | # | Milestone | Done when |
 |---|---|---|
@@ -541,11 +551,11 @@ Build in this order. Each milestone ends with something that runs, a commit, and
 | M3 | **Game flow:** all screens (buttons, no swipe yet), menu, dialogs, back guard. Pulled forward because a game can't be played or judged without them: `useCountdown` (from M4); `tokens.css`, `base.css`, Patrick Hand, the floating-cards background, team tints and the static look of every component (`CardStack`, `FitText`, `TimerRing`, `TeamPill`, `ActionButtons`…), following `docs/design/` (from M5) | A full game can be played start to finish on a phone |
 | M4 | **Play feel:** `useSwipeCard` and the swipe stamps on `CardStack`, the "juicy" swipe effects (STYLE §5.2: pile rising, stamp slam, springy next card, sage burst, "+1" pop, rising chime streak), sounds, vibration, Sound on/off in the menu, wake lock, pause on background, the swipe and silent-mode hints on Ready. Pulled forward from M5: the 3-2-1 and last-seconds animations, and the screens fading in (the review sliding up) | Turns feel right on a real iPhone and Android phone |
 | M5 | **Motion pass:** scores counting up on Round end, the game-end confetti, a check of every animation with Reduce motion on, and a final check of every screen against STYLE.md | Matches STYLE.md; **card readability test** done (STYLE §3) |
-| M6 | **Extras:** Practice mode, Tutorial, Settings (UI language, sound, packs switched on/off), Tutorial and Settings on Home, 18+ pack flow, first-launch hint | GAMEPLAY §3.1, §8 and §9 work |
+| M6 | **Extras:** Practice mode, Tutorial, Settings (UI language, sound, packs switched on/off), Tutorial and Settings on Home, 18+ pack flow with the first 18+ pack, first-launch hint, Back closing overlays | GAMEPLAY §3.1, §8 and §9 work |
 | M7 | **PWA & release:** logo SVGs and icon exports, manifest, service worker, update banner, full manual checklist (§14.2) | Installs on both platforms, works in airplane mode, checklist passes |
 
 ### 14.1 Content
-Card packs are written separately from the code (they can be drafted with Claude Code). They must be **original lists**, not copied from the commercial game. v1 needs at least 2 non-adult English packs of 60+ cards.
+Card packs are written separately from the code (they can be drafted with Claude Code). They must be **original lists**, not copied from the commercial game. v1 needs at least 2 non-adult English packs of 60+ cards. It has three of 120 cards (Movies, Famous people, Animals) and one 18+ pack (After Dark, 120 cards).
 
 ### 14.2 Manual test checklist (run on a real iPhone and a real Android phone)
 - Full game, 2 vs 2 and 4 vs 3, 30 and 50 cards.
@@ -553,7 +563,7 @@ Card packs are written separately from the code (they can be drafted with Claude
 - Reload during the 3-2-1 countdown → back to Ready.
 - Swipe right/left, fast flicks, slow drags released early, vertical drags, edge swipes on iPhone Safari (no Back navigation), double swipes (counted once).
 - Review: untick, re-tick, untick the last card of a round → round continues; empty the deck with time left → the next round starts with the other team and a full timer.
-- Back button/gesture during a game → "Leave game?".
+- Back button/gesture during a game → "Leave game?"; with a sheet or Practice open (also on Home) → it closes.
 - Sound on/off, iPhone silent switch hint, vibration on Android.
 - 18+ flow: hidden by default, confirmation, not restored in the next setup, never in Practice.
 - PWA: install, open in airplane mode, deploy a new version → update banner appears only on Home.

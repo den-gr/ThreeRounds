@@ -1,5 +1,5 @@
-// Setup rules (GAMEPLAY §3): which packs and card counts can be chosen, team names and sizes,
-// and whether Start is allowed. Used by the Setup screen and by the settings store.
+// Setup rules (GAMEPLAY §3, §9): which packs are switched on and can be chosen, card counts, team
+// names and sizes, and whether Start is allowed. Used by Setup, Practice and the settings store.
 import {
   CARD_COUNT_OPTIONS,
   MAX_PLAYERS_PER_TEAM,
@@ -65,6 +65,39 @@ export function defaultPackIds(
   const choosable = offered.filter((pack) => !pack.adult)
   const remembered = choosable.filter((pack) => lastPackIds.includes(pack.id))
   return (remembered.length > 0 ? remembered : choosable).map((pack) => pack.id)
+}
+
+/**
+ * The packs switched on in Settings (GAMEPLAY §9): the non-adult packs not switched off. If every
+ * one is off (only possible with old saved settings), all of them, so a game can always start.
+ * Adult packs are never in this list: they always go through the 18+ group of Setup.
+ */
+export function switchedOnPacks(
+  packs: readonly PackInfo[],
+  switchedOffIds: readonly string[],
+): PackInfo[] {
+  const choosable = packs.filter((pack) => !pack.adult)
+  const on = choosable.filter((pack) => !switchedOffIds.includes(pack.id))
+  return on.length > 0 ? on : choosable
+}
+
+/**
+ * The switched-off list after switching one pack on or off. Switching off the last pack that is
+ * on is refused (the list comes back unchanged): at least one pack stays on.
+ */
+export function switchPack(
+  packs: readonly PackInfo[],
+  switchedOffIds: readonly string[],
+  packId: string,
+  on: boolean,
+): string[] {
+  if (on) return switchedOffIds.filter((id) => id !== packId)
+  const known = packs.some((pack) => pack.id === packId && !pack.adult)
+  const stillOn = switchedOnPacks(packs, switchedOffIds).filter((pack) => pack.id !== packId)
+  if (!known || stillOn.length === 0 || switchedOffIds.includes(packId)) {
+    return [...switchedOffIds]
+  }
+  return [...switchedOffIds, packId]
 }
 
 /**

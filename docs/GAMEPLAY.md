@@ -49,7 +49,8 @@ Rules:
 ### 3.1 Adult (+18) packs
 Some packs contain adult content. They're marked `"adult": true` in their file (TECHNICAL §6.2).
 - In setup, adult packs are listed in a separate, **collapsed** group "18+ packs", with an "18+" marker on each.
-- Opening the group asks: **"These packs contain adult content. Confirm that all players are 18 or older."** (Confirm / Cancel).
+- Opening the group asks: **"These packs contain adult content. Confirm that all players are 18 or older."** (Confirm / Cancel). Cancel keeps the group closed; after Confirm it stays open until Setup is left.
+- When the card language has no adult pack, the group isn't shown.
 - The confirmation is **never saved**. Every new setup starts with the group collapsed and no adult pack selected, so a later family game on the same phone never shows adult cards by surprise.
 - **Play again** at the end of a game (same group of players, straight away) keeps the same packs, including confirmed adult packs, without asking again.
 - While an adult pack is in play, the Ready screen shows a small "18+" marker.
@@ -65,7 +66,7 @@ The same N cards are used in all three rounds. At the start of each round all ca
 | Round | Rule for the describer |
 |---|---|
 | 1 | **Free description:** any words except the card's words (or parts or translations of them) |
-| 2 | **One word only:** exactly one word per card |
+| 2 | **One word only:** exactly one word per card, and, as in round 1, never the card's words (or parts or translations of them) |
 | 3 | **Mime only:** no words, no sounds |
 
 The round rule is shown on the Ready screen before every turn and in small text during the turn.
@@ -88,7 +89,9 @@ The round rule is shown on the Ready screen before every turn and in small text 
 6. The turn ends when **time runs out** or **the deck becomes empty**. When time runs out, the card on screen goes to the **back of the deck** unsolved, so the next team doesn't start on a card whose clues everyone just heard. A guess counts only if it was swiped or tapped before 0 (stated in the Tutorial).
 
 ### 4.4 Rules not enforced by the app
-The app can't tell whether a describer broke a rule. The players judge, and they fix it in the review (§5).
+The app can't tell whether a describer broke a rule. The players judge:
+- A describer who breaks the round's rule must **skip** that card (it comes back later in the round).
+- If the team guessed it anyway, they untick it in the review (§5).
 
 ---
 
@@ -146,15 +149,15 @@ After round 3's last Confirm → **Game end** screen:
 
 A free sandbox where every player can learn to swipe before playing. The phone is passed around and each person tries as long as they like.
 
-- **Where:** the Tutorial ("Try the controls" button), Setup, and the menu (☰) on the Ready screen, so a player who joins late can practise without leaving the game.
-- **What:** the real Play screen with the real card stack, swipe, buttons, sounds and vibration, plus:
-  - a short animated hint on the first card (a hand dragging the card right → "Guessed", left → "Skip"),
-  - live counters "Guessed 4 · Skipped 2" and a **Reset** button,
-  - a big **Done** button.
+- **Where:** before a game only: the Tutorial opened from Home ("Try the controls" button) and Setup. Not from the ☰ menu or the Tutorial during a game: the players are already playing, and a newcomer learns on their first turn.
+- **What:** it looks like a real game: the real Play screen with the real card stack, swipe, buttons, sounds (the Guessed chime rises with the streak, as in a game) and vibration, plus:
+  - a short animated hint on the first card of every practice (a hand dragging the card right → "Guessed", left → "Skip"); the phone is passed around, so each new player sees it,
+  - live counters "✓ 4 · ← 2" where the game shows the timer,
+  - **one way out: Stop practice**. Nothing else to press.
 - **No limits:** no timer, no score, no rounds. Cards loop forever.
-- **Cards:** from the non-adult packs of the card language (the UI language, else English) that are switched on in Settings. When opened during a game, the cards of the current game's deck are **excluded**, so practising never reveals upcoming cards.
-- **No effect on the game:** practice never reads or writes the saved game. Closing practice returns to exactly the screen it was opened from.
-- **First launch:** the first time the app is opened, Home suggests "New here? Start with the Tutorial" (shown once, remembered in settings).
+- **Cards:** from the non-adult packs of the card language (the UI language, else English) that are switched on in Settings. When a game exists (in progress, or saved and not yet continued), its cards are **excluded**, so practising never reveals upcoming cards.
+- **No effect on the game:** practice never writes the game or the saved game; it only reads which cards to leave out. Stop practice returns to exactly the screen it was opened from (the Tutorial, if it was opened from there).
+- **First launch:** the first time the app is opened, Home suggests "New here? Start with the Tutorial". The note goes away for good at the first tap on a Home button.
 
 ---
 
@@ -186,8 +189,8 @@ flowchart TD
 | Screen | Phase | Content |
 |---|---|---|
 | Home | (app screen) | Logo, **Continue game** (main button, only if a saved game exists), **New game**, **Tutorial**, **Settings**. If a saved game was deleted because the app was updated, a one-time note says so (TECHNICAL §7.1) |
-| Tutorial | (overlay) | The short rules: teams and turns, the three round rules, swipe directions, "a guess counts only before 0", how the review works. At the bottom a **Try the controls** button opens Practice (§8) |
-| Practice | (overlay) | §8 |
+| Tutorial | (overlay) | The short rules: the goal (a competitive game: guess as many cards as you can; the team with more points wins), teams and turns (best with 4 to 12 players, more can play), the three round rules (rounds 1 and 2: no word of the card, no part of one, no translation), "broke the rule → skip the card", swipe directions, "a guess counts only before 0", how the review works. At the bottom **Back** returns to the screen it was opened from (from Home: the main menu); opened from Home, a **Try the controls** button also opens Practice (§8) |
+| Practice | (overlay) | §8. Looks like the Play screen, full screen |
 | Settings | (overlay) | **UI language** (a list of the supported languages; English only for now, others appear when added). **Sound on/off**. **Card packs**: a switch per pack of the card language; only switched-on packs are offered in Setup and Practice. At least one pack stays on. A pack added later starts switched on. 18+ packs aren't listed: they always go through the confirmation in Setup (§3.1) |
 | Setup | (app screen) | Everything the players choose for a new game (§3): card packs, number of cards, players per team, team names. Plus Try the controls and Start |
 | Ready | `turnReady` | Team, player number, round rule, cards left, scores, "18+" marker if relevant, Start |
@@ -197,7 +200,7 @@ flowchart TD
 | Round end | `roundEnd` | §6.1 |
 | Game end | `gameEnd` | §7 |
 
-**Menu (☰)**, available on every in-game screen **except Play and Game end**: Tutorial, Try the controls, Sound on/off, Home (game stays saved), End game (with confirmation). It's hidden during Play so nobody opens it by mistake, and on Game end, which has its own Home button and no game left to end.
+**Menu (☰)**, available on every in-game screen **except Play and Game end**: Tutorial, Sound on/off, Home (game stays saved), End game (with confirmation). It's hidden during Play so nobody opens it by mistake, and on Game end, which has its own Home button and no game left to end.
 
 ---
 

@@ -1,5 +1,5 @@
 // Tests for core/setup.ts: card counts the packs can fill, team names and sizes, default packs,
-// and the reasons Start is refused (GAMEPLAY §3).
+// packs switched on in Settings, and the reasons Start is refused (GAMEPLAY §3, §9).
 import { describe, expect, it } from 'vitest'
 import {
   CARD_COUNT_OPTIONS,
@@ -16,6 +16,8 @@ import {
   isValidPlayerCount,
   sameTeamNames,
   setupProblem,
+  switchedOnPacks,
+  switchPack,
   tooManyPlayers,
 } from '@/core/setup'
 import type { GameSetup, PackInfo } from '@/core/types'
@@ -105,6 +107,34 @@ describe('default packs', () => {
 
   it('never pre-selects an adult pack, even if it was used last', () => {
     expect(defaultPackIds(['en-adult'], offered)).toEqual(['en-a', 'en-b'])
+  })
+})
+
+describe('packs switched on in Settings', () => {
+  const packs = [pack('en-a'), pack('en-b'), pack('en-adult', true)]
+  const ids = (list: PackInfo[]) => list.map((p) => p.id)
+
+  it('are the non-adult packs not switched off', () => {
+    expect(ids(switchedOnPacks(packs, []))).toEqual(['en-a', 'en-b'])
+    expect(ids(switchedOnPacks(packs, ['en-a']))).toEqual(['en-b'])
+  })
+
+  it('are all of them if every one is off (old saved settings)', () => {
+    expect(ids(switchedOnPacks(packs, ['en-a', 'en-b']))).toEqual(['en-a', 'en-b'])
+  })
+
+  it('switch off and on again', () => {
+    expect(switchPack(packs, [], 'en-a', false)).toEqual(['en-a'])
+    expect(switchPack(packs, ['en-a'], 'en-a', true)).toEqual([])
+  })
+
+  it('keep at least one pack on', () => {
+    expect(switchPack(packs, ['en-a'], 'en-b', false)).toEqual(['en-a'])
+  })
+
+  it('never list adult or unknown packs as switched off', () => {
+    expect(switchPack(packs, [], 'en-adult', false)).toEqual([])
+    expect(switchPack(packs, [], 'en-gone', false)).toEqual([])
   })
 })
 

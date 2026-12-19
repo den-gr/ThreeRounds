@@ -13,6 +13,8 @@ const props = defineProps<{
   skipLevel?: number
   /** A committed card: this stamp lands at full size. */
   slam?: SwipeAction
+  /** Practice hint: the stamps come and go with the card's hint movement (STYLE §5.4). */
+  hint?: boolean
 }>()
 
 const level = (action: SwipeAction, dragLevel: number | undefined) =>
@@ -25,7 +27,7 @@ const level = (action: SwipeAction, dragLevel: number | undefined) =>
   <!-- The stamp that shows on the left when dragged right is Guessed, as in the swipe direction. -->
   <span
     class="stamp guessed"
-    :class="{ slam: slam === 'guessed' }"
+    :class="{ slam: slam === 'guessed', hint }"
     :style="{ '--level': level('guessed', guessedLevel) }"
     aria-hidden="true"
   >
@@ -33,7 +35,7 @@ const level = (action: SwipeAction, dragLevel: number | undefined) =>
   </span>
   <span
     class="stamp skip"
-    :class="{ slam: slam === 'skip' }"
+    :class="{ slam: slam === 'skip', hint }"
     :style="{ '--level': level('skip', skipLevel) }"
     aria-hidden="true"
   >
@@ -96,8 +98,45 @@ const level = (action: SwipeAction, dragLevel: number | undefined) =>
   }
 }
 
+/* In step with the card's hint-drag (CardStack): Guessed shows while it leans right, Skip while it
+   leans left. */
+.guessed.hint {
+  animation: hint-guessed var(--dur-hint) var(--ease-out) infinite;
+}
+
+.skip.hint {
+  animation: hint-skip var(--dur-hint) var(--ease-out) infinite;
+}
+
+@keyframes hint-guessed {
+  0%,
+  10%,
+  45%,
+  100% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+    transform: rotate(var(--tilt)) scale(1);
+  }
+}
+
+@keyframes hint-skip {
+  0%,
+  55%,
+  90%,
+  100% {
+    opacity: 0;
+  }
+  75% {
+    opacity: 1;
+    transform: rotate(var(--tilt)) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .slam {
+  .slam,
+  .hint {
     animation: none;
   }
 }

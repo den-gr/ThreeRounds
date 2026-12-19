@@ -38,6 +38,7 @@
   --font-card-max: 2.5rem; /* 40px → */
   --font-card-min: 1.625rem; /* → 26px: the card word, auto-fit */
   --font-title: 2rem; /* 32px */
+  --font-heading: 1.5rem; /* 24px: section headings inside a sheet (Tutorial) */
   --font-timer: 1.375rem; /* 22px */
   --font-button: 1.125rem; /* 18px */
   --font-body: 1.125rem; /* 18px */
@@ -77,6 +78,14 @@
   --space-xl: 32px;
   /* Room under the Home buttons: a part of the screen height, so they sit higher on tall phones */
   --space-home-bottom: 12dvh;
+  /* A sheet (menu, Tutorial, Settings) never covers the whole screen: a strip of it stays dimmed */
+  --sheet-max-height: 92dvh;
+  /* On/off switch in Settings */
+  --switch-width: 52px;
+  --switch-height: 32px;
+  --switch-inset: 3px; /* room around the knob */
+  /* The "New here?" note on Home sits a little crooked, like a sticky note */
+  --note-rotate: -2deg;
 
   /* Card stack (STYLE §5.1): the two cards under the top card */
   --stack-1-rotate: -5deg;
@@ -89,6 +98,7 @@
 
   /* Stacking order of overlays */
   --layer-menu: 10;
+  --layer-practice: 15; /* full-screen Practice: above the sheets, below the dialogs */
   --layer-dialog: 20;
 
   /* Motion (STYLE §6). The swipe's own timings are in src/config/swipe.config.ts (JavaScript needs
@@ -123,4 +133,10 @@
   --pill-bump-scale: 1.12;
   --timer-pulse-scale: 1.18;
   --countdown-from-scale: 1.3; /* each 3-2-1 number shrinks in from this size */
+
+  /* Practice hint (STYLE §5.4): a hand drags the first card a little right, then left, in a loop */
+  --dur-hint: 2.4s;
+  --hint-distance: 22%; /* of the card's width */
+  --hint-rotate: 4deg;
+  --hint-hand-size: 2.75rem;
 }

@@ -41,8 +41,11 @@ export function drawCards(pool: readonly Card[], count: number, rng: Rng): Card[
   return shuffle(pool, rng).slice(0, count)
 }
 
-/** The deck with its top card moved to the back. A deck of 0 or 1 cards is returned unchanged. */
-export function moveTopToBack(deck: readonly string[]): string[] {
+/**
+ * The deck with its top card moved to the back. A deck of 0 or 1 cards is returned unchanged.
+ * Works for a deck of card ids (the game) or of whole cards (Practice).
+ */
+export function moveTopToBack<T>(deck: readonly T[]): T[] {
   if (deck.length <= 1) return [...deck]
   return [...deck.slice(1), ...deck.slice(0, 1)]
 }

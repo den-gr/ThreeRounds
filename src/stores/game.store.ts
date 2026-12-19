@@ -8,7 +8,7 @@ import * as engine from '@/core/engine'
 import { scoresByRound, totalScores, turnPoints, winner as findWinner } from '@/core/scoring'
 import type { GameSetup, GameState } from '@/core/types'
 import { isGameSetup, isGameState, isRecord } from '@/core/validation'
-import { loadPacks } from '@/services/packs.service'
+import { findPack, loadPacks } from '@/services/packs.service'
 import { clearSavedGame, loadSavedGame, saveGame } from '@/services/storage.service'
 import { useSettingsStore } from './settings.store'
 
@@ -69,6 +69,10 @@ export const useGameStore = defineStore('game', () => {
 
   /** Home shows "Continue game" only for an unfinished game. */
   const canContinue = computed(() => game.value !== null && game.value.phase !== 'gameEnd')
+  /** An 18+ pack is in this game: the Ready screen shows a small "18+" pill (GAMEPLAY §3.1). */
+  const adultInPlay = computed(
+    () => setup.value?.packIds.some((id) => findPack(id)?.adult === true) ?? false,
+  )
   const currentCard = computed(() => (game.value ? engine.currentCard(game.value) : undefined))
 
   // Scores are always computed from the confirmed turns (GAMEPLAY §10).
@@ -197,6 +201,7 @@ export const useGameStore = defineStore('game', () => {
     screen,
     outdatedSaveDeleted,
     canContinue,
+    adultInPlay,
     currentCard,
     roundScores,
     totals,

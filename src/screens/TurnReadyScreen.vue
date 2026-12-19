@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // Ready (GAMEPLAY §4.2, STYLE §8): on the team's tint, so everyone sees whose turn it is from
-// across the room. Who describes, the round rule, cards left, the scores, the swipe hint, and
-// Start. The first turn of a game also announces the starting team; the very first Ready screen
+// across the room. Who describes, the round rule, cards left, "18+" if an adult pack is in play,
+// the scores, the swipe hint, and Start. The first turn of a game also announces the starting team; the very first Ready screen
 // of the app reminds iPhone players that the silent switch mutes the game (STYLE §7).
 import { computed } from 'vue'
+import AdultPill from '@/components/AdultPill.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import RoundBadge from '@/components/RoundBadge.vue'
 import TeamPill from '@/components/TeamPill.vue'
@@ -48,6 +49,7 @@ function start(): void {
       <h1 class="title">{{ t('ready.describes', { player: view.player }) }}</h1>
       <RoundBadge :round="view.round" with-rule />
       <p class="pill small">{{ t('ready.cardsLeft', { count: view.cardsLeft }) }}</p>
+      <AdultPill v-if="store.adultInPlay" />
     </div>
 
     <TeamScores

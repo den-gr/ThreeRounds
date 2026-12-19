@@ -2,7 +2,9 @@
 // The card pile (STYLE §5): the top card on two tilted cards. The top card is swiped
 // (useSwipeCard): it follows the finger and the pile below rises, a stamp fades in, and on commit
 // the card flies off while the next one springs up (a guess also bursts into sage dots).
-// Face down during the 3-2-1 and while paused; the "back" slot shows something on it.
+// Face down during the 3-2-1 and while paused; the "back" slot shows something on it. In Practice,
+// a hand can show how to swipe on the first card.
+import { IconHandFinger } from '@tabler/icons-vue'
 import { computed, ref } from 'vue'
 import { useSwipeCard, type SwipeAction } from '@/composables/useSwipeCard'
 import {
@@ -26,6 +28,8 @@ const props = defineProps<{
   faceDown?: boolean
   /** Skip is refused on the last card (GAMEPLAY §4.3). */
   canSkip?: boolean
+  /** Practice: a hand drags the card a little right, then left, in a loop (STYLE §5.4). */
+  hint?: boolean
 }>()
 const emit = defineEmits<{ guessed: []; skip: [] }>()
 
@@ -72,6 +76,8 @@ const TIMINGS = {
   '--burst-duration': `${BURST_MS}ms`,
 }
 const stackStyle = computed(() => ({ ...TIMINGS, '--drag-progress': Math.abs(progress.value) }))
+/** The hint stops as soon as a finger holds the card. */
+const hinting = computed(() => props.hint === true && !props.faceDown && !dragging.value)
 const topStyle = computed(() => ({
   transform: `translateX(${offsetX.value}px) rotate(${rotation.value}deg)`,
 }))
@@ -94,7 +100,7 @@ function leavingStyle(card: LeavingCard) {
     <div
       :key="faceDown ? 'back' : cardId"
       class="top"
-      :class="{ 'face-down': faceDown, dragging, nudging }"
+      :class="{ 'face-down': faceDown, dragging, nudging, hinting }"
       :style="topStyle"
       @pointerdown="handlers.onPointerDown"
       @pointermove="handlers.onPointerMove"
@@ -108,7 +114,9 @@ function leavingStyle(card: LeavingCard) {
         :pack-name="packName"
         :guessed-level="Math.max(0, progress)"
         :skip-level="Math.max(0, -progress)"
+        :hint="hinting"
       />
+      <IconHandFinger v-if="hinting" class="hint-hand" aria-hidden="true" />
     </div>
     <div
       v-for="card in leaving"
@@ -187,6 +195,25 @@ function leavingStyle(card: LeavingCard) {
     nudge var(--nudge-duration) var(--ease-out);
 }
 
+/* Practice hint: the card leans right ("Guessed"), back, left ("Skip"), back. It moves `translate`
+   and `rotate`, which add to the card's transform, so the entrance stays first and untouched. */
+.top.hinting {
+  animation:
+    card-enter var(--enter-duration) var(--ease-spring),
+    hint-drag var(--dur-hint) var(--ease-out) infinite;
+}
+
+.hint-hand {
+  position: absolute;
+  bottom: var(--space-xl);
+  left: 50%;
+  width: var(--hint-hand-size);
+  height: var(--hint-hand-size);
+  translate: -50% 0;
+  color: var(--color-ink);
+  pointer-events: none;
+}
+
 .leaving {
   pointer-events: none;
   animation: fly var(--fly-duration) var(--ease-out) forwards;
@@ -222,6 +249,26 @@ function leavingStyle(card: LeavingCard) {
   }
 }
 
+@keyframes hint-drag {
+  0%,
+  10%,
+  45%,
+  55%,
+  90%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  30% {
+    translate: var(--hint-distance) 0;
+    rotate: var(--hint-rotate);
+  }
+  75% {
+    translate: calc(-1 * var(--hint-distance)) 0;
+    rotate: calc(-1 * var(--hint-rotate));
+  }
+}
+
 @keyframes fade-out {
   to {
     opacity: 0;
@@ -231,6 +278,8 @@ function leavingStyle(card: LeavingCard) {
 /* Reduce motion (STYLE §6): no flights or bounces, a quick fade instead. Swiping still works. */
 @media (prefers-reduced-motion: reduce) {
   .top,
+  .top.nudging,
+  .top.hinting,
   .under-1 {
     transition: none;
     animation: none;
