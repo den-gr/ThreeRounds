@@ -233,7 +233,7 @@ Sounds tell the other players what's happening without looking at the screen. So
 - **Source: generated in code** with the Web Audio API. No audio files, no licences, tiny, works offline. Can be swapped later for recorded CC0 sound files by changing only `feedback.service.ts`.
 - Practice mode plays the same Guessed / Skip sounds, so players learn them.
 - One global **Sound on/off** toggle (in the menu, saved in settings). Default: on.
-- iPhone: sounds are unlocked by the first tap anywhere in the app (in practice New game, Continue or Tutorial), so the 3-2-1 and the timer can play on their own later.
+- Phones play web sounds only after a tap: the first tap anywhere in the app (in practice New game, Continue or Tutorial) starts them, so the 3-2-1 and the timer can play on their own later. If the phone stops them again (an iPhone does after a call or an app switch), the next tap starts them again.
 - iPhone: the silent switch may mute web sounds. The Ready screen shows a small hint "Sound off? Check your phone's silent mode" the first time.
 - iPhone has no vibration for websites; sound carries all the feedback there.
 

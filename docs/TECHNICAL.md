@@ -403,7 +403,7 @@ One JSON file = one pack. Example `src/packs/en/movies.json`:
 - Disable accidental zoom / text selection on game controls; prevent pull-to-refresh and page scroll during a turn (`overscroll-behavior: none`, `touch-action: none` on the card).
 - **Screen Wake Lock API** during a turn so the screen doesn't dim. Re-acquire it after the tab becomes visible again. Fail silently if unsupported.
 - Vibration per action where supported (Android, STYLE §7). iOS has no vibration API → sound only.
-- Audio must be "unlocked" by a user tap before it can play on iOS (handled in `feedback.service.ts`).
+- Audio must be "unlocked" by a user tap before it can play, on iOS and on Android (handled in `feedback.service.ts`). For a finger, only the lift counts as a tap (`pointerup`, `touchend`, `click`), not the touch down; and iOS can stop the audio again later, so every tap wakes it while it isn't running.
 
 ### 8.1 PWA (installable + offline)
 - `vite-plugin-pwa` generates the manifest and a service worker.

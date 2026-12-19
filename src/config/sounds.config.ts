@@ -95,6 +95,9 @@ export type SoundName = keyof typeof SOUNDS
 /** Sound fade in, in seconds: short, so notes start softly instead of clicking. */
 export const NOTE_ATTACK_S = 0.01
 
+/** A sound asked for while the audio was asleep still plays if the audio wakes within this time. */
+export const SOUND_MAX_DELAY_MS = 250
+
 /**
  * The streak: each Guessed in a row (no Skip in between) plays the chime this many semitones
  * higher than the one before, up to STREAK_MAX_STEPS steps.

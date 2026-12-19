@@ -2,6 +2,7 @@
 // sounds.config.ts: no audio files. Every call fails silently where the phone doesn't support it.
 import {
   NOTE_ATTACK_S,
+  SOUND_MAX_DELAY_MS,
   SOUNDS,
   VIBRATIONS,
   type SoundName,
@@ -32,28 +33,63 @@ function audioContext(): AudioContext | null {
 }
 
 /**
- * iPhones only play web sounds started by a tap: the first tap anywhere creates (or wakes) the
- * audio, so later sounds can play on their own (the 3-2-1, the timer).
+ * Phones play web sounds only after a tap, and only from inside the tap's own events. For a finger
+ * that is the lift (pointerup / touchend / click), not the touch down, so every one of these
+ * events tries to wake the audio.
  */
-export function unlockAudioOnFirstTap(): void {
-  const unlock = () => {
-    const audio = audioContext()
-    if (audio?.state === 'suspended') void audio.resume().catch(() => undefined)
-    window.removeEventListener('pointerdown', unlock)
-    window.removeEventListener('keydown', unlock)
+const WAKE_EVENTS = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const
+
+/** Starts (or restarts) the audio if it isn't running. Only works inside a tap's event. */
+function wakeAudio(): void {
+  const audio = audioContext()
+  if (!audio || audio.state === 'running') return
+  void audio.resume().catch(() => undefined)
+  try {
+    // Older iPhones start the audio only once something actually plays inside the tap: a
+    // one-sample silent sound does it.
+    const blip = audio.createBufferSource()
+    blip.buffer = audio.createBuffer(1, 1, audio.sampleRate)
+    blip.connect(audio.destination)
+    blip.start()
+  } catch {
+    // Nothing to wake: the sounds stay off.
   }
-  window.addEventListener('pointerdown', unlock)
-  window.addEventListener('keydown', unlock)
+}
+
+/**
+ * Wakes the audio on the first tap, so later sounds can play on their own (the 3-2-1, the timer),
+ * and again after the phone put it to sleep (an iPhone does after a call or an app switch).
+ * The listeners stay for the whole visit; once the audio runs they return at once.
+ */
+export function keepAudioAwake(): void {
+  for (const type of WAKE_EVENTS) {
+    window.addEventListener(type, wakeAudio, { capture: true, passive: true })
+  }
 }
 
 /**
  * Plays a sound. `pitch` multiplies every frequency (1 = as written, 2 = an octave higher): the
- * Guessed chime rises with the streak.
+ * Guessed chime rises with the streak. If the audio is asleep it is woken first; the sound plays
+ * only if that is quick, so it never comes late.
  */
 export function playSound(name: SoundName, pitch = 1): void {
   if (!soundOn) return
   const audio = audioContext()
-  if (!audio || audio.state !== 'running') return
+  if (!audio) return
+  if (audio.state === 'running') {
+    playNotes(audio, name, pitch)
+    return
+  }
+  const asked = performance.now()
+  audio
+    .resume()
+    .then(() => {
+      if (performance.now() - asked <= SOUND_MAX_DELAY_MS) playNotes(audio, name, pitch)
+    })
+    .catch(() => undefined)
+}
+
+function playNotes(audio: AudioContext, name: SoundName, pitch: number): void {
   const recipe = SOUNDS[name]
   const now = audio.currentTime
   try {

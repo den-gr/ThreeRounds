@@ -169,7 +169,7 @@ flowchart LR
 | `stores/settings.store.ts` | UI language, sound on/off (passed on to `feedback.service`), last Setup choices (only non-adult packs), first-launch, practice and silent-mode hint flags. Checks every saved value (team names with the rules of `core/setup.ts`) and saves on every change | done (M2, M4) |
 | `services/storage.service.ts` | Safe load/save/clear of localStorage (never throws); deletes a saved game written by a different app version and reports it as `outdated` (TECHNICAL §7.1) | done (M2) |
 | `services/packs.service.ts` | Pack list from `virtual:pack-index`, packs for a language (else English), and loading a pack's cards on demand (each pack once, checked again) | done (M2) |
-| `services/feedback.service.ts` | Plays the sounds of `sounds.config.ts` with the Web Audio API (at any pitch, for the streak) and vibrates; unlocks audio on the first tap (iPhone); silent when Sound is off | done (M4) |
+| `services/feedback.service.ts` | Plays the sounds of `sounds.config.ts` with the Web Audio API (at any pitch, for the streak) and vibrates; wakes the audio on every tap while it isn't running (phones allow sound only after a tap, and iPhones put it back to sleep after a call or an app switch); silent when Sound is off | done (M4) |
 | `services/wakeLock.service.ts` | Keeps the screen on during a turn (asks again when the page comes back); fails silently | done (M4) |
 | `services/pageVisibility.service.ts` | Calls the app when the page goes to the background (screen locked, other app, closing) | done (M4) |
 | `services/backGuard.service.ts` | Keeps one extra browser history entry outside Home, so the Back button calls the app instead of leaving the site (TECHNICAL §5.2). `App.vue` decides what Back does | done (M3) |
