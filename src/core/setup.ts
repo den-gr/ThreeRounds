@@ -1,0 +1,80 @@
+// Setup rules (GAMEPLAY §3): which packs and card counts can be chosen, team names and sizes,
+// and whether Start is allowed. Used by the Setup screen and by the settings store.
+import {
+  CARD_COUNT_OPTIONS,
+  MAX_PLAYERS_PER_TEAM,
+  MIN_CARDS_TO_START,
+  MIN_PLAYERS_PER_TEAM,
+  RECOMMENDED_MAX_PLAYERS,
+  TEAM_NAME_MAX_LENGTH,
+} from '../config/game.config.ts'
+import { normalizeText } from './deck.ts'
+import type { GameSetup, PackInfo, Team } from './types.ts'
+
+/** Why Start isn't allowed. Each has its own message in Setup. */
+export type SetupProblem = 'noPacks' | 'notEnoughCards' | 'cardCountTooHigh' | 'sameTeamNames'
+
+/** The card counts the chosen packs can fill (`poolSize` = their different cards). */
+export function availableCardCounts(poolSize: number): number[] {
+  return CARD_COUNT_OPTIONS.filter((count) => count <= poolSize)
+}
+
+/**
+ * The card count to use: the players' choice if the packs can fill it, else the largest count
+ * they can fill. With too few cards for any count, the smallest one (Start is refused anyway).
+ */
+export function fitCardCount(chosen: number, poolSize: number): number {
+  const available = availableCardCounts(poolSize)
+  if (available.includes(chosen)) return chosen
+  return available[available.length - 1] ?? CARD_COUNT_OPTIONS[0]
+}
+
+/** A team name as it will be used: trimmed, cut to the maximum length, empty → the default. */
+export function cleanTeamName(name: string, fallback: string): string {
+  return name.trim().slice(0, TEAM_NAME_MAX_LENGTH).trim() || fallback
+}
+
+export function isValidPlayerCount(count: unknown): count is number {
+  return (
+    typeof count === 'number' &&
+    Number.isInteger(count) &&
+    count >= MIN_PLAYERS_PER_TEAM &&
+    count <= MAX_PLAYERS_PER_TEAM
+  )
+}
+
+/** Names count as the same when they only differ in upper/lower case, accents or spaces. */
+export function sameTeamNames(a: string, b: string): boolean {
+  return normalizeText(a) === normalizeText(b)
+}
+
+/** True above the recommended number of players in total: Setup shows a soft hint. */
+export function tooManyPlayers(teams: readonly Team[]): boolean {
+  const total = teams.reduce((sum, team) => sum + team.playerCount, 0)
+  return total > RECOMMENDED_MAX_PLAYERS
+}
+
+/**
+ * The packs selected when Setup opens: the last used ones that are still offered, else every
+ * offered pack. Adult packs are never pre-selected (GAMEPLAY §3.1).
+ */
+export function defaultPackIds(
+  lastPackIds: readonly string[],
+  offered: readonly PackInfo[],
+): string[] {
+  const choosable = offered.filter((pack) => !pack.adult)
+  const remembered = choosable.filter((pack) => lastPackIds.includes(pack.id))
+  return (remembered.length > 0 ? remembered : choosable).map((pack) => pack.id)
+}
+
+/**
+ * The first reason the game can't start, or null if it can. Team names must already be cleaned
+ * (cleanTeamName); `poolSize` is the number of different cards in the chosen packs.
+ */
+export function setupProblem(setup: GameSetup, poolSize: number): SetupProblem | null {
+  if (setup.packIds.length === 0) return 'noPacks'
+  if (poolSize < MIN_CARDS_TO_START) return 'notEnoughCards'
+  if (setup.cardCount > poolSize) return 'cardCountTooHigh'
+  if (sameTeamNames(setup.teams[0].name, setup.teams[1].name)) return 'sameTeamNames'
+  return null
+}

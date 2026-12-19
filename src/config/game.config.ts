@@ -22,12 +22,19 @@ export const MIN_CARDS_TO_START = CARD_COUNT_OPTIONS[0]
 export const MIN_PLAYERS_PER_TEAM = 2
 export const MAX_PLAYERS_PER_TEAM = 8
 export const DEFAULT_PLAYERS_PER_TEAM = 2
-/** From this many players in total, Setup shows "Recommended up to 12 players". */
+/** Above this many players in total, Setup shows "Recommended up to 12 players" (GAMEPLAY §3). */
 export const RECOMMENDED_MAX_PLAYERS = 12
 
 export const TEAM_NAME_MAX_LENGTH = 16
 
+/** How often the turn clock on screen is refreshed. Short, so the 3-2-1 and the seconds never lag. */
+export const CLOCK_TICK_MS = 100
+/** The last seconds of a turn: the timer turns red (and ticks, from M4) (GAMEPLAY §4.3). */
+export const FINAL_SECONDS = 5
+
 /** Card text limits for pack files. */
 export const CARD_TEXT_MAX_LENGTH = 40
+/** The card word shrinks until it fits in this many lines (STYLE §3); it's never cut off. */
+export const CARD_MAX_LINES = 3
 /** v1 needs at least this many cards in each starter pack (TECHNICAL §14.1). */
 export const RECOMMENDED_PACK_SIZE = 60

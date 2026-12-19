@@ -41,7 +41,7 @@ Two teams play on one phone, passing it around. A deck of cards (words or names)
 
 Rules:
 - **Players:** min 2 per team (4 total), max 8 per team (16 total). From 13 players up, show a soft hint: "Recommended up to 12 players". **Teams may be uneven** (e.g. 4 vs 3).
-- **Team names:** empty names fall back to the default; the two names can't be identical.
+- **Team names:** empty names fall back to the default; the two names can't be identical (names that differ only in upper/lower case, accents or spaces count as identical).
 - **Cards available:** if the selected packs (after removing duplicates) contain fewer cards than the chosen number, the larger options are unavailable and a message explains why. Start is unavailable if fewer than 30 cards are available or no pack is selected.
 - **Starting team:** chosen at random and announced on the first Ready screen ("Team B starts!").
 - **Drawing:** N cards drawn fully at random from the combined selected packs. No memory of previous games.
@@ -197,7 +197,7 @@ flowchart TD
 | Round end | `roundEnd` | §6.1 |
 | Game end | `gameEnd` | §7 |
 
-**Menu (☰)**, available on every in-game screen **except Play**: Tutorial, Try the controls, Sound on/off, Home (game stays saved), End game (with confirmation). It's hidden during Play so nobody opens it by mistake.
+**Menu (☰)**, available on every in-game screen **except Play and Game end**: Tutorial, Try the controls, Sound on/off, Home (game stays saved), End game (with confirmation). It's hidden during Play so nobody opens it by mistake, and on Game end, which has its own Home button and no game left to end.
 
 ---
 

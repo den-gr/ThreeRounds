@@ -9,6 +9,9 @@
 
   "compilerOptions": {
     "types": ["node"],
+    // The app code the tests import is browser code (services use history, window…), so the
+    // browser types are needed too. In the tests these objects are replaced by fakes.
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
 
     // `vue-tsc --build` produces a .tsbuildinfo file for incremental type-checking.
     // Specified here to keep it out of the root directory.

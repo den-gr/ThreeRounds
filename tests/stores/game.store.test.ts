@@ -61,6 +61,54 @@ describe('starting a game', () => {
   })
 })
 
+describe('what the screens show', () => {
+  it('counts the different cards of the chosen packs for Setup', async () => {
+    const store = useGameStore()
+    const movies = await store.countAvailableCards(['en-movies'])
+    expect(movies).toBeGreaterThan(0)
+    expect(await store.countAvailableCards(['en-movies', 'en-movies'])).toBe(movies)
+    expect(await store.countAvailableCards([])).toBe(0)
+    expect(store.game).toBeNull()
+  })
+
+  it('lists the cards to review with their ticks, and the live points', async () => {
+    const store = useGameStore()
+    await store.startGame(setup)
+    store.startTurn()
+    vi.advanceTimersByTime(COUNTDOWN_MS)
+    const first = store.currentCard
+    store.guess()
+    store.guess()
+    vi.advanceTimersByTime(TURN_DURATION_MS)
+    store.timeUp()
+    expect(store.reviewCards).toHaveLength(2)
+    expect(store.reviewCards[0]).toEqual({ id: first?.id, text: first?.text, counted: true })
+    expect(store.reviewPoints).toBe(2)
+
+    store.toggleReviewCard(first?.id ?? '')
+    expect(store.reviewCards[0]?.counted).toBe(false)
+    expect(store.reviewPoints).toBe(1)
+  })
+
+  it('computes the scores per round and the totals from the confirmed turns', async () => {
+    const store = useGameStore()
+    await store.startGame(setup)
+    const team = store.game?.currentTeam ?? 0
+    store.startTurn()
+    vi.advanceTimersByTime(COUNTDOWN_MS)
+    store.guess()
+    store.guess()
+    store.guess()
+    vi.advanceTimersByTime(TURN_DURATION_MS)
+    store.timeUp()
+    expect(store.totals).toEqual([0, 0]) // nothing counts before Confirm
+    store.confirmReview()
+    expect(store.totals[team]).toBe(3)
+    expect(store.roundScores[team]).toEqual([3, 0, 0])
+    expect(store.winner).toBe(team)
+  })
+})
+
 describe('reload and resume', () => {
   it('opens on Home and continues a turn with the time it had left', async () => {
     const store = useGameStore()

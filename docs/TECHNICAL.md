@@ -98,7 +98,7 @@ Rules:
 1. `src/core/` **never imports Vue, Pinia or browser APIs.** Pure functions: state in → new state out. Time is passed in as a number (`now`), never read inside `core/`. This makes it unit-testable and reusable in a future native app.
 2. The **Pinia stores** are the only place that holds and changes state. Components never mutate state directly; they call store actions.
 3. **Components are "dumb"**: they display data and emit user intents (`guessed`, `skipped`, `startTurn`).
-4. Browser APIs (localStorage, Wake Lock, Audio, Vibration, History) are wrapped in `src/services/` so they can be swapped (e.g. Capacitor plugins) without touching the rest.
+4. Browser APIs (localStorage, Wake Lock, Audio, Vibration, History) are wrapped in `src/services/` so they can be swapped (e.g. Capacitor plugins) without touching the rest. Measuring the page only to draw it (element sizes, `ResizeObserver`, font loading in `FitText`) and the clock tick of `useCountdown` stay in the view layer: they are part of drawing and work the same inside a native wrapper.
 5. **Content is data, not code**: card packs are JSON files, UI texts are dictionaries. Adding a language or a pack never requires changing logic.
 
 ---
@@ -128,8 +128,8 @@ three-rounds/
 │   ├── main.ts                   # App entry point: creates Vue app, installs Pinia, loads fonts/styles, mounts
 │   ├── App.vue                   # Root: shows the screen for the current phase + overlays
 │   ├── config/                   # ALL constants and tunable values (no magic numbers elsewhere)
-│   │   ├── app.config.ts         # APP_VERSION (from package.json, §10)
-│   │   ├── game.config.ts        # Turn duration, rounds, players/teams limits, card counts, countdown…
+│   │   ├── app.config.ts         # APP_VERSION (from package.json, §10), back guard history key
+│   │   ├── game.config.ts        # Turn duration, rounds, players/teams limits, card counts, countdown, clock tick…
 │   │   ├── storage.config.ts     # localStorage keys
 │   │   ├── locales.config.ts     # Supported UI languages, default language
 │   │   ├── swipe.config.ts       # Swipe distance/speed thresholds, animation timings
@@ -149,6 +149,7 @@ three-rounds/
 │   │   ├── scoring.ts            # Scores per team per round from confirmed turn logs
 │   │   ├── rotation.ts           # Which team and player number plays next
 │   │   ├── random.ts             # Shuffle helper (Fisher–Yates), injectable random for tests
+│   │   ├── setup.ts              # Setup rules: available card counts, team names, default packs, can Start
 │   │   └── validation.ts         # Checks pack files and saved games (shared with the pack index plugin)
 │   ├── stores/
 │   │   ├── game.store.ts         # Pinia store: holds GameState + its setup, wraps core/, auto-saves
@@ -161,6 +162,7 @@ three-rounds/
 │   │   └── backGuard.service.ts  # Intercepts the browser/Android back button during a game (§5.2)
 │   ├── composables/              # Reusable Vue logic
 │   │   ├── useCountdown.ts       # Reactive countdown based on timestamps
+│   │   ├── useSetupForm.ts       # The Setup choices being edited, card count of the chosen packs, Start
 │   │   └── useSwipeCard.ts       # Pointer-event drag, thresholds, commit/spring-back, keyboard arrows
 │   ├── screens/                  # One component per game phase (full screen)
 │   │   ├── HomeScreen.vue
@@ -175,7 +177,7 @@ three-rounds/
 │   │   ├── PracticeOverlay.vue   # Practice mode: reuses the Play components, never touches game state
 │   │   ├── TutorialOverlay.vue   # Short rules + "Try the controls" button
 │   │   ├── SettingsOverlay.vue
-│   │   ├── GameMenu.vue          # ☰ menu (outside Play)
+│   │   ├── GameMenu.vue          # ☰ menu (outside Play and Game end)
 │   │   └── ConfirmDialog.vue     # Reusable "Are you sure?" dialog (end game, 18+, new game…)
 │   ├── components/               # Small reusable UI pieces
 │   │   ├── CardStack.vue         # Pile + swipeable top card + stamps
@@ -184,8 +186,12 @@ three-rounds/
 │   │   ├── TeamPill.vue
 │   │   ├── RoundBadge.vue
 │   │   ├── ActionButtons.vue     # Skip / Guessed round buttons
-│   │   ├── ScoreBoard.vue
-│   │   └── BaseButton.vue
+│   │   ├── ScoreBoard.vue        # Game end table: a column per round
+│   │   ├── TeamScores.vue        # Two team columns (Ready, Round end)
+│   │   ├── TeamFields.vue        # One team in Setup: name field + player stepper
+│   │   ├── ChoiceChip.vue        # Toggle chip for Setup choices (card count, packs)
+│   │   ├── BaseButton.vue
+│   │   └── gameDisplay.ts        # Team icons and round icons/texts shared by the components
 │   ├── assets/
 │   │   └── backgrounds/
 │   │       └── floating-cards.svg  # Default background pattern (STYLE §4.1)
@@ -194,7 +200,7 @@ three-rounds/
 │       └── base.css              # Reset + global rules (background, safe areas, touch settings)
 ├── tests/
 │   ├── core/                     # Vitest unit tests mirroring src/core/
-│   ├── services/                 # Storage (with the version check) and pack loading
+│   ├── services/                 # Storage (with the version check), pack loading, back guard
 │   ├── stores/                   # Game and settings stores: play, reload, resume (M2 check)
 │   ├── support/                  # Test helpers (in-memory localStorage)
 │   ├── packs.test.ts             # Validates every card pack file (schema, duplicates, adult flag)
@@ -267,9 +273,18 @@ stateDiagram-v2
 
 ### 5.2 Back button
 On a phone, the system Back gesture/button would leave the site. Outside Home, `backGuard.service` pushes one history entry and listens to `popstate`:
-- **During a game** (any game phase): Back opens the "Leave game?" dialog instead (Leave → Home, the game stays saved; Stay → nothing).
-- **On Setup**: Back returns to Home (there is no game to leave yet).
-- **On Home**: Back behaves normally.
+- **During a game** (every game phase except Game end): Back opens the "Leave game?" dialog instead (Leave → Home, the game stays saved; Stay → nothing). The Back press used up the extra entry, so it is pushed again while the dialog is open.
+- **On Setup and on Game end**: Back returns to Home (there is no game to leave, or it's already over and deleted).
+- **On Home**: Back behaves normally: the extra entry is removed (also one left over from before a reload).
+
+```mermaid
+flowchart LR
+    screen{Screen?} -->|Home| normal[Back leaves the site, as normal]
+    screen -->|Setup or Game end| home[Back → Home]
+    screen -->|other game phases| ask["Back → 'Leave game?'"]
+    ask -->|Leave| home2[Home, game stays saved]
+    ask -->|Stay| stay[Nothing changes]
+```
 
 ---
 
@@ -516,9 +531,9 @@ Build in this order. Each milestone ends with something that runs, a commit, and
 | M0 | **Scaffold & tooling:** create-vue, ESLint/Prettier, `.gitignore`, `.editorconfig`, `.nvmrc`, `.vscode/`, `CLAUDE.md`, docs, `LICENSE`, `README`, `base` in `vite.config.ts`, deploy workflow | A "Three Rounds" placeholder page is live on GitHub Pages |
 | M1 | **Core engine + tests:** `types`, `random`, `deck`, `rotation`, `engine`, `scoring` | All §9 required test cases pass, no UI yet |
 | M2 | **Data layer:** config files, i18n helper + `en.ts`, `packs.service` + 2 starter packs (≥ 60 cards each), `storage.service`, stores with auto-save | A test or a debug page can start a game, play turns, reload and resume |
-| M3 | **Game flow with plain UI:** all screens with simple buttons (no swipe, minimal styling), menu, dialogs, back guard | A full game can be played start to finish on a phone |
-| M4 | **Play feel:** `useSwipeCard`, `CardStack`, countdown, timer ring, sounds, vibration, wake lock, pause/resume | Turns feel right on a real iPhone and Android phone |
-| M5 | **Style pass:** tokens, Patrick Hand, floating-cards background, all components styled, motion, reduce-motion | Matches STYLE.md; **card readability test** done (STYLE §3) |
+| M3 | **Game flow:** all screens (buttons, no swipe yet), menu, dialogs, back guard. Pulled forward because a game can't be played or judged without them: `useCountdown` (from M4); `tokens.css`, `base.css`, Patrick Hand, the floating-cards background, team tints and the static look of every component (`CardStack`, `FitText`, `TimerRing`, `TeamPill`, `ActionButtons`…), following `docs/design/` (from M5) | A full game can be played start to finish on a phone |
+| M4 | **Play feel:** `useSwipeCard` and the swipe stamps on `CardStack`, sounds, vibration, wake lock, pause on background, the swipe hint on Ready | Turns feel right on a real iPhone and Android phone |
+| M5 | **Motion pass:** countdown, flight and screen animations, scores counting up, confetti, the last-5-seconds pulse, reduce-motion; a final check of every screen against STYLE.md | Matches STYLE.md; **card readability test** done (STYLE §3) |
 | M6 | **Extras:** Practice mode, Tutorial, Settings, 18+ pack flow, first-launch hint | GAMEPLAY §3.1 and §8 work |
 | M7 | **PWA & release:** logo SVGs and icon exports, manifest, service worker, update banner, full manual checklist (§14.2) | Installs on both platforms, works in airplane mode, checklist passes |
 

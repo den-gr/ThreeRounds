@@ -4,6 +4,7 @@
 > Audience: the developer (human) and Claude Code. This file is the source of truth for *how the game looks, moves and sounds*.
 > Companion docs: `docs/GAMEPLAY.md` (what the game does), `docs/TECHNICAL.md` (how it's built).
 > Every color, size, duration and sound listed here lives in `src/styles/tokens.css` or `src/config/`, never hard-coded in components.
+> Visual references (a style guide and a playable prototype) are in `docs/design/`. If they disagree with this file, **this file wins**; gameplay decisions (`docs/GAMEPLAY.md`) win over both.
 
 ---
 
@@ -81,16 +82,20 @@ Text must reach **4.5:1** against its background (WCAG AA), or 3:1 for big text 
 - **Readability check (required):** in the first playable build, test the card word on a real phone held at arm's length by someone across a table, in rounds 1–3. If it reads poorly, keep Patrick Hand for everything else and switch **only the card word** to **Nunito** (a calm rounded font). That's a one-line change in `tokens.css` (`--font-card-family`).
 - **Language rule:** Patrick Hand covers Latin letters (English, Italian, Spanish, French, German…). Before adding a language with other letters (e.g. Cyrillic or Greek), add a fallback font for it.
 
+Font sizes are written in `rem` (1 rem = 16 px at the phone's default text size), so they grow when a player has set larger text in the browser. The px values below are the sizes at the default.
+
 | Token | Value | Use |
 |---|---|---|
 | `--font-family` | `'Patrick Hand', system-ui, sans-serif` | Everything |
 | `--font-card-family` | `var(--font-family)` | The card word (switch here to Nunito if needed) |
-| `--font-card` | 40 px → 26 px (auto-fit) | The word on the card |
+| `--font-card-max` / `--font-card-min` | 40 px → 26 px (auto-fit) | The word on the card |
+| `--font-countdown` | 120 px | The 3-2-1 number, on the face-down top card |
+| `--font-hero` | 48 px | "Three Rounds" on Home (until the logo arrives in M7) |
 | `--font-title` | 32 px | Screen titles ("Round 2", "Team A wins!") |
 | `--font-timer` | 22 px | Timer number |
 | `--font-button` | 18 px | Button labels |
 | `--font-body` | 18 px | Normal text (handwritten fonts look smaller, so body is 18, not 16) |
-| `--font-small` | 15 px | Badges, pack name, labels under round buttons. Never smaller |
+| `--font-small` | 16 px | Badges, pack name, labels under round buttons. Never smaller. 16 px (1 rem) rather than 15, as in the design references: Patrick Hand reads small, and 1 rem is the browser's default size |
 
 **Card word fitting:** the word is as big as possible, from 40 px down to 26 px, up to 3 lines. It's **never cut off** with "…". Long names wrap at spaces. Implemented once in a `FitText` component.
 
@@ -106,6 +111,12 @@ Text must reach **4.5:1** against its background (WCAG AA), or 3:1 for big text 
 | `--radius-pill` | 999 px | Team pills, badges, chips |
 | `--shadow-soft` | `0 4px 0 var(--color-shadow)` | Cards and buttons at rest |
 | `--size-action` | 48 px | Round Skip / Guessed buttons |
+| `--size-tap` | 48 px | Minimum tap target |
+| `--size-timer` | 2.5 × `--font-timer` (≈ 55 px) | Timer ring: sized from its number, so it grows with it |
+| `--size-tick` | 32 px | Round ✓ toggle in the review |
+| `--size-icon` | 1.2 em | Icons next to text, sized from the text |
+| `--space-edge` | 24 px | Extra side margin of the card stack (§5.3) |
+| `--opacity-disabled` / `--opacity-muted` | 0.45 / 0.75 | Disabled controls / secondary text inside a chip |
 | `--space-xs … --space-xl` | 4 / 8 / 16 / 24 / 32 px | All spacing |
 
 - **Buttons:** at rest they have the soft shadow; when pressed they move down 3 px and the shadow disappears.
@@ -133,7 +144,7 @@ Rules:
 ### 5.1 Layout (top to bottom)
 1. Team pill (team strong color, white text, icon, "Team A · P2") on the left; **timer** on the right: white circle with a thin ring in the team's strong color that empties as time runs out, number inside.
 2. Round badge.
-3. **Card stack** fills the free space, as big as possible: white top card, lilac and blush cards underneath (rotated −5° and +2.5°). Pack name small at the bottom of the card.
+3. **Card stack** fills the free space, as big as possible: white top card, lilac and blush cards underneath (rotated −5° and +2.5°). Pack name small at the bottom of the card. During the 3-2-1 the top card lies face down (lilac) with the big countdown number on it.
 4. Button row: **Skip** on the left (48 px rose circle, ← arrow) and **Guessed** on the right (48 px sage circle, ✓), each with a small label under it. **No Undo button** (GAMEPLAY §5).
 
 ### 5.2 Swipe
@@ -154,7 +165,7 @@ Rules:
 ### 5.3 Making swipe work in a phone browser
 | Risk | Solution |
 |---|---|
-| iPhone Safari uses an edge swipe for Back/Forward | The card keeps ≥ 24 px away from the screen edges, so swipes start on the card. Installed as a PWA (standalone), there is no browser swipe at all |
+| iPhone Safari uses an edge swipe for Back/Forward | The card keeps ≥ 24 px away from the screen edges (the page margin plus `--space-edge`, ≈ 40 px), so swipes start on the card. Installed as a PWA (standalone), there is no browser swipe at all |
 | Pull-to-refresh or page scroll while dragging | `touch-action: none` on the card, `overscroll-behavior: none` on the page |
 | Accidental swipes while miming in round 3 | Threshold + vertical-drag filter; a wrong Guessed is removed in the review |
 | Some people find swiping awkward | Buttons always visible and equivalent; Practice mode to learn |
@@ -220,13 +231,13 @@ Sounds tell the other players what's happening without looking at the screen. So
 | Screen | Look |
 |---|---|
 | Home | Full logo + "Three Rounds" in a large size. If a saved game exists, **Continue game** is the main (filled) button and **New game** is secondary; otherwise New game is the main button. Then **Tutorial** (secondary button) and **Settings** (small link). No Exit button on the web (GAMEPLAY §9). First launch: a note-style bubble "New here? Start with the Tutorial". Update banner (PWA) as a small card at the top, Home only |
-| Setup | White panels on paper: Teams (name field + player stepper − 2 +), Cards (30/40/50 chips), Language, Packs (toggle chips with card count; adult packs in a separate collapsed group, see GAMEPLAY §3.1). "Try the controls" link. Start button sticky at the bottom |
-| Ready | **The whole screen takes the team's tint** (§4.1), so everyone sees whose turn it is from across the room. Large "Team A · Player 2", round badge, rule in one line, cards left, scores, "18+" pill if relevant, big Start. ☰ menu top right |
+| Setup | White panels on paper: Teams (team pill, name field + player stepper − 2 +), Cards (30/40/50 chips), Packs (toggle chips with card count; adult packs in a separate collapsed group, see GAMEPLAY §3.1). No card-language choice for now (TECHNICAL §6). "Try the controls" link. Start button sticky at the bottom |
+| Ready | **The whole screen takes the team's tint** (§4.1), so everyone sees whose turn it is from across the room. "Team B starts!" on the first turn, the team pill, a large "Player 2 describes", round badge, rule in one line, cards left, the two teams' scores side by side, "18+" pill if relevant, big Start. ☰ menu top right. From M4, a one-line hint under Start: "Swipe right = guessed · left = skip" |
 | Play | §5 |
-| Paused | Paper background, card face down (lilac back with the mini logo), remaining time, big Continue |
-| Review | List of the turn's cards as small white cards with a ✓ toggle (sage when counted; grey and struck through when not); "+7" in the team color; Confirm button sticky at the bottom |
-| Round end | Round badge, two team columns with round points and total, scores counting up, next round's rule, Next |
-| Game end | Winner's tint fills the screen, "Team A wins!" (or "Draw!" on paper), pastel confetti, score table, Play again (main) / Home |
+| Paused | Paper background, card face down (lilac back) with the timer ring on it showing the remaining time, the time left in words, big Continue |
+| Review | Title **"End of turn"** (never "Time's up!": that is the commercial game's name). "+7" in the team color, a one-line hint, the turn's cards as small white rows with a round ✓ toggle (sage when counted; gray and struck through when not), Confirm button sticky at the bottom. It is its own screen (the `turnSummary` phase); from M5 it slides up like a sheet |
+| Round end | "End of round 1", two team columns with round points and total, scores counting up, the next round's badge and rule, Next |
+| Game end | Winner's tint fills the screen, the winner's team pill and "Team A wins!" (or "Draw!" on paper), pastel confetti, score table (a column per round, headed by the round's icon), Play again (main) / Home |
 | Overlays | Tutorial, Settings, Practice, Menu: a white sheet sliding up from the bottom over a dimmed screen (ink at 40% opacity), rounded top corners 22 px, a clear close (✕) button. Confirm dialogs: a centred white card, the safe choice on the left, the destructive choice on the right in `--color-danger` |
 
 **Adult content marker:** adult packs show a small "18+" pill (ink outline, white, no red, no warning icons) on their chip in setup, and the same pill on the Ready screen while an adult pack is in play. It's discreet, not alarming.

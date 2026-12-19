@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue'
 import { GAME_RULES, MIN_CARDS_TO_START } from '@/config/game.config'
 import { buildCardPool } from '@/core/deck'
 import * as engine from '@/core/engine'
+import { scoresByRound, totalScores, turnPoints, winner as findWinner } from '@/core/scoring'
 import type { GameSetup, GameState } from '@/core/types'
 import { isGameSetup, isGameState, isRecord } from '@/core/validation'
 import { loadPacks } from '@/services/packs.service'
@@ -13,6 +14,13 @@ import { useSettingsStore } from './settings.store'
 
 /** Screens outside the game phases (TECHNICAL §5). 'game' shows the screen of `game.phase`. */
 export type AppScreen = 'home' | 'setup' | 'game'
+
+/** A card in the review list (GAMEPLAY §5.1): guessed this turn, and still counted or unticked. */
+export interface ReviewCard {
+  id: string
+  text: string
+  counted: boolean
+}
 
 /** What is saved: the game plus the setup it came from (needed for Play again). */
 interface SavedGame {
@@ -62,6 +70,32 @@ export const useGameStore = defineStore('game', () => {
   /** Home shows "Continue game" only for an unfinished game. */
   const canContinue = computed(() => game.value !== null && game.value.phase !== 'gameEnd')
   const currentCard = computed(() => (game.value ? engine.currentCard(game.value) : undefined))
+
+  // Scores are always computed from the confirmed turns (GAMEPLAY §10).
+  /** Points per team per round: roundScores[team][round - 1]. */
+  const roundScores = computed<[number[], number[]]>(() =>
+    game.value ? scoresByRound(game.value.history, game.value.rules.roundCount) : [[], []],
+  )
+  const totals = computed<[number, number]>(() =>
+    game.value ? totalScores(game.value.history) : [0, 0],
+  )
+  const winner = computed(() => (game.value ? findWinner(game.value.history) : 'draw'))
+
+  /** The review list: every card guessed this turn, in order, with its tick. */
+  const reviewCards = computed<ReviewCard[]>(() => {
+    const state = game.value
+    const turn = state?.turn
+    if (!state || !turn) return []
+    return turn.log
+      .filter((entry) => entry.action === 'guessed')
+      .map((entry) => ({
+        id: entry.cardId,
+        text: state.cards.find((card) => card.id === entry.cardId)?.text ?? '',
+        counted: !turn.untickedCardIds.includes(entry.cardId),
+      }))
+  })
+  /** The live "+7" of the review. */
+  const reviewPoints = computed(() => (game.value?.turn ? turnPoints(game.value.turn) : 0))
 
   // Save after every change, right away ('sync'), so nothing is lost if the page closes.
   // A finished or ended game is deleted from storage (GAMEPLAY §7).
@@ -115,6 +149,14 @@ export const useGameStore = defineStore('game', () => {
   }
 
   /**
+   * How many different cards the packs give together (duplicates across packs count once).
+   * Setup uses it to limit the card count; it loads the packs' cards if needed, changes nothing.
+   */
+  async function countAvailableCards(packIds: readonly string[]): Promise<number> {
+    return buildCardPool(await loadPacks(packIds)).length
+  }
+
+  /**
    * Start pressed in Setup: loads the chosen packs, draws the cards and opens the first Ready
    * screen. Returns false (and changes nothing) if the packs don't have enough cards.
    */
@@ -156,6 +198,12 @@ export const useGameStore = defineStore('game', () => {
     outdatedSaveDeleted,
     canContinue,
     currentCard,
+    roundScores,
+    totals,
+    winner,
+    reviewCards,
+    reviewPoints,
+    countAvailableCards,
     openSetup,
     goHome,
     continueGame,

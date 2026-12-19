@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three Rounds — Style guide (reference)</title>
+<!-- Reference only: fonts and icons load from CDNs here. The real app self-hosts them (TECHNICAL §2). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+<style>
+:root{
+  --color-ink:#3A3550;--color-ink-muted:#6E6888;--color-paper:#F6EEF0;--color-card:#FFFFFF;
+  --color-stack-1:#ECE8F4;--color-stack-2:#F3E1E7;--color-shadow:#D9D3E8;--color-pattern:#DCCFE2;--color-track:#E6E0EE;
+  --color-guessed:#4E8C76;--color-skip:#F1D3DC;--color-danger:#B5443B;
+  --team-a:#5B54A0;--team-a-tint:#CFCBE6;--team-a-pattern:#B9B3DA;
+  --team-b:#A4573E;--team-b-tint:#EBCFC4;--team-b-pattern:#DDB8AA;
+  --round-badge:#D4537E;
+  --font-family:'Patrick Hand',system-ui,sans-serif;
+  --border:1.5px solid var(--color-ink);--radius-card:22px;--radius-button:14px;--radius-pill:999px;
+  --shadow-soft:0 4px 0 var(--color-shadow);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-family);color:var(--color-ink);background:#fff;font-synthesis:none}
+.doc{font-family:system-ui,sans-serif;max-width:1040px;margin:0 auto;padding:32px 24px 80px}
+h1{font-size:28px;margin:0 0 4px} h2{font-size:20px;margin:48px 0 4px;padding-top:16px;border-top:1px solid #eee}
+.note{color:#666;font-size:14px;margin:0 0 16px;line-height:1.5}
+.grid{display:grid;gap:16px}
+.sw{border-radius:12px;overflow:hidden;border:1px solid #e5e5e5;font-size:13px}
+.sw .c{height:64px}.sw .t{padding:8px 10px;line-height:1.4}.sw code{font-size:12px}
+.paper{background:var(--color-paper);border-radius:18px;padding:24px;font-family:var(--font-family)}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border-radius:var(--radius-pill);font-size:17px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:var(--radius-pill);background:#fff;border:var(--border);font-size:15px}
+.act{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:16px}
+.act span{width:48px;height:48px;border-radius:50%;border:var(--border);display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:var(--shadow-soft)}
+.btn{font-family:var(--font-family);font-size:18px;padding:10px 22px;border-radius:var(--radius-button);border:var(--border);box-shadow:var(--shadow-soft);background:#fff;color:var(--color-ink)}
+.btn.main{background:var(--color-ink);color:#fff}
+.btn.danger{background:var(--color-danger);color:#fff}
+.lbl{font-family:system-ui,sans-serif;font-size:12px;color:#777;margin-top:6px}
+.stack{position:relative;width:200px;height:260px}
+.stack div{position:absolute;inset:0;border:var(--border);border-radius:var(--radius-card)}
+.rev{display:flex;align-items:center;justify-content:space-between;background:#fff;border:var(--border);border-radius:14px;padding:8px 14px;width:280px;font-size:20px;margin-bottom:8px}
+.rev i{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;border:var(--border)}
+.bgtile{height:260px;border-radius:18px;border:1px solid #e5e5e5;position:relative;overflow:hidden}
+.bgtile svg{position:absolute;inset:0}
+</style>
+</head>
+<body>
+<div class="doc">
+<h1>Three Rounds — style guide</h1>
+<p class="note">Visual reference for <code>docs/STYLE.md</code>. This page is a <b>reference, not production code</b>: Claude Code rebuilds these elements as Vue components, with values taken from <code>src/styles/tokens.css</code>. If this page and STYLE.md disagree, STYLE.md wins.</p>
+
+<h2>1. Colors</h2>
+<p class="note">Token names match STYLE.md §2. Contrast ratios are already checked there.</p>
+<div class="grid" id="swatches" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))"></div>
+
+<h2>2. Typography</h2>
+<p class="note">Patrick Hand, one weight only (400). Hierarchy by size and color, never bold. STYLE.md §3.</p>
+<div class="paper">
+  <div style="font-size:40px;line-height:1.1">Jurassic Park <span class="lbl">card word · 40 → 26 px</span></div>
+  <div style="font-size:32px;margin-top:12px">Team A wins! <span class="lbl">title · 32 px</span></div>
+  <div style="font-size:22px;margin-top:8px">17 <span class="lbl">timer · 22 px</span></div>
+  <div style="font-size:18px;margin-top:8px">Pass the phone to Player 2 and tap Start when ready. <span class="lbl">body / button · 18 px</span></div>
+  <div style="font-size:15px;margin-top:8px;color:var(--color-ink-muted)">Movies · 60 cards <span class="lbl">small · 15 px, never smaller</span></div>
+</div>
+
+<h2>3. Components</h2>
+<p class="note">Outlines 1.5 px ink, soft lilac hard-shadow, pill radius for badges. STYLE.md §4–§5, §8.</p>
+<div class="paper">
+  <div class="row">
+    <span class="pill" style="background:var(--team-a);color:#fff"><i class="ti ti-star"></i>Team A · P2</span>
+    <span class="pill" style="background:var(--team-b);color:#fff"><i class="ti ti-bolt"></i>Team B · P1</span>
+    <span class="badge" style="font-size:14px;padding:1px 10px">18+</span>
+  </div>
+  <div class="lbl">Team pills (color + icon + name) · 18+ pill</div>
+  <div class="row" style="margin-top:20px">
+    <span class="badge"><i class="ti ti-messages"></i>Round 1 · describe freely</span>
+    <span class="badge"><i class="ti ti-message"></i>Round 2 · one word only</span>
+    <span class="badge"><i class="ti ti-hand-stop"></i>Round 3 · mime only</span>
+  </div>
+  <div class="lbl">Round badges (same icons as the logo)</div>
+  <div class="row" style="margin-top:20px;gap:28px">
+    <div class="act"><span style="background:var(--color-skip)"><i class="ti ti-arrow-left"></i></span>Skip</div>
+    <div class="act"><span style="background:var(--color-guessed);color:#fff"><i class="ti ti-check"></i></span>Guessed</div>
+    <div id="timers" class="row"></div>
+  </div>
+  <div class="lbl">Action buttons (48 px) · timer ring (normal, last 5 s)</div>
+  <div class="row" style="margin-top:20px">
+    <button class="btn main">Continue game</button><button class="btn">New game</button><button class="btn danger">End game</button>
+  </div>
+  <div class="lbl">Main / secondary / destructive buttons (pressed = move down 3 px, no shadow)</div>
+  <div class="row" style="margin-top:20px;align-items:flex-start;gap:40px">
+    <div>
+      <div class="stack">
+        <div style="background:var(--color-stack-1);transform:rotate(-5deg) translateY(6px)"></div>
+        <div style="background:var(--color-stack-2);transform:rotate(2.5deg) translateY(3px)"></div>
+        <div style="background:#fff;box-shadow:var(--shadow-soft);display:flex;align-items:center;justify-content:center;font-size:34px;text-align:center;padding:16px">Albert Einstein<span style="position:absolute;bottom:12px;left:0;right:0;font-size:15px;color:var(--color-ink-muted)">Famous people</span></div>
+      </div>
+      <div class="lbl" style="margin-top:14px">Card stack</div>
+    </div>
+    <div>
+      <div class="rev">Titanic<i style="background:var(--color-guessed);color:#fff" class="ti ti-check"></i></div>
+      <div class="rev" style="color:var(--color-ink-muted)"><s>Cleopatra</s><i style="background:#fff;color:var(--color-ink-muted)" class="ti ti-x"></i></div>
+      <div class="rev">Star Wars<i style="background:var(--color-guessed);color:#fff" class="ti ti-check"></i></div>
+      <div class="lbl">Review rows: counted / unticked</div>
+    </div>
+  </div>
+</div>
+
+<h2>4. Background pattern</h2>
+<p class="note">Default: <b>Floating cards</b>. Alternatives in reserve. Pattern color ≈ 1.3:1 on paper. Built as one SVG used as a CSS <code>mask-image</code> (STYLE.md §4.1). On Ready / Game end the background takes the team tint.</p>
+<div class="grid" id="bgs" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))"></div>
+
+<h2>5. Logo — "Rounds + swipe"</h2>
+<p class="note">Three versions so it stays clear at every size (STYLE.md §9). Claude Code draws the final SVGs (with the "3" converted to paths) and exports the PNG icons.</p>
+<div class="row" id="logos" style="align-items:flex-end;gap:28px"></div>
+</div>
+
+<script>
+const INK='#3A3550';
+// 1. swatches
+const S=[['--color-ink','#3A3550','Outlines, text'],['--color-ink-muted','#6E6888','Secondary text'],['--color-paper','#F6EEF0','Background'],['--color-card','#FFFFFF','Cards, panels'],['--color-stack-1','#ECE8F4','Stack card (lilac)'],['--color-stack-2','#F3E1E7','Stack card (blush)'],['--color-shadow','#D9D3E8','Soft hard-shadow'],['--color-pattern','#DCCFE2','Background pattern'],['--color-track','#E6E0EE','Timer ring track'],['--color-guessed','#4E8C76','Guessed'],['--color-skip','#F1D3DC','Skip'],['--color-danger','#B5443B','Last 5 s, End game'],['Team A strong','#5B54A0','Lavender ★'],['Team A tint','#CFCBE6','Ready screen'],['Team B strong','#A4573E','Terracotta ⚡'],['Team B tint','#EBCFC4','Ready screen']];
+document.getElementById('swatches').innerHTML=S.map(s=>`<div class="sw"><div class="c" style="background:${s[1]}"></div><div class="t"><code>${s[0]}</code><br>${s[1]} · ${s[2]}</div></div>`).join('');
+// timers
+function ring(sec,danger){const c=danger?'#B5443B':'#5B54A0',f=sec/30;return `<span style="position:relative;width:52px;height:52px;display:inline-flex;align-items:center;justify-content:center;font-size:22px;color:${danger?'#B5443B':INK}"><svg width="52" height="52" style="position:absolute;inset:0"><circle cx="26" cy="26" r="22" fill="#fff" stroke="#E6E0EE" stroke-width="3"/><circle cx="26" cy="26" r="22" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="138.2" stroke-dashoffset="${(138.2*(1-f)).toFixed(1)}" transform="rotate(-90 26 26)" stroke-linecap="round"/></svg><span style="position:relative">${sec}</span></span>`;}
+document.getElementById('timers').innerHTML=ring(17,false)+ring(4,true);
+// 4. backgrounds
+let seed;function rnd(){seed=(seed*9301+49297)%233280;return seed/233280;}
+function floating(col){seed=11;let s='';for(let i=0;i<14;i++){const x=rnd()*200,y=rnd()*260,r=Math.round(rnd()*70-35);s+=`<rect x="${(x-14).toFixed(0)}" y="${(y-20).toFixed(0)}" width="28" height="40" rx="6" fill="none" stroke="${col}" stroke-width="1.3" transform="rotate(${r} ${x.toFixed(0)} ${y.toFixed(0)})"/>`;}return s;}
+function blobs(){return '<ellipse cx="10" cy="60" rx="70" ry="55" fill="#ECE5F3"/><ellipse cx="200" cy="230" rx="80" ry="80" fill="#E3EFEA"/><ellipse cx="180" cy="30" rx="30" ry="24" fill="#F3E1E7"/>';}
+function dots(){let s='';for(let y=7;y<260;y+=14)for(let x=7;x<220;x+=14)s+=`<circle cx="${x}" cy="${y}" r="1.2" fill="#DED0D9"/>`;return s;}
+function doodles(){const c='#D6CADF';seed=3;const f=[(x,y)=>`<path d="M${x} ${y}h16a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-9l-5 4v-4h-2a4 4 0 0 1-4-4v-8a4 4 0 0 1 4-4z" fill="none" stroke="${c}" stroke-width="1.3"/>`,(x,y)=>`<path d="M${x} ${y}q5-6 10 0t10 0t10 0" fill="none" stroke="${c}" stroke-width="1.3" stroke-linecap="round"/>`,(x,y)=>`<path d="M${x} ${y-6}v12M${x-6} ${y}h12M${x-4} ${y-4}l8 8M${x+4} ${y-4}l-8 8" stroke="${c}" stroke-width="1.3" stroke-linecap="round"/>`,(x,y)=>`<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="${c}" stroke-width="1.3"/>`,(x,y)=>`<text x="${x}" y="${y}" font-family="Patrick Hand" font-size="18" fill="${c}">?</text>`];let s='';for(let i=0;i<14;i++)s+=f[i%5](8+rnd()*180,14+rnd()*230);return s;}
+const B=[['Floating cards (default)','#F6EEF0',floating('#DCCFE2')],['Floating cards on Team A tint','#CFCBE6',floating('#B9B3DA')],['Floating cards on Team B tint','#EBCFC4',floating('#DDB8AA')],['Soft blobs (alternative)','#F6EEF0',blobs()],['Notebook dots (alternative)','#F6EEF0',dots()],['Doodles (alternative)','#F6EEF0',doodles()]];
+document.getElementById('bgs').innerHTML=B.map(b=>`<div><div class="bgtile" style="background:${b[1]}"><svg width="220" height="260">${b[2]}</svg></div><div class="lbl">${b[0]}</div></div>`).join('');
+// 5. logos
+function card(x,y,r,bg,bw,inner=''){return `<div style="position:absolute;left:${x}px;top:${y}px;width:52px;height:72px;border-radius:10px;border:${bw}px solid ${INK};background:${bg};transform:rotate(${r}deg)">${inner}</div>`;}
+const three=fs=>`<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Patrick Hand';font-size:${fs}px;color:${INK};line-height:1">3</span>`;
+const corner=ic=>`<i class="ti ti-${ic}" style="position:absolute;top:4px;left:5px;font-size:13px;color:${INK}"></i>`;
+const check=(s,bw)=>`<span style="position:absolute;top:-${s/2}px;right:-${s/2}px;width:${s}px;height:${s}px;border-radius:50%;background:#4E8C76;border:${bw}px solid ${INK};display:flex;align-items:center;justify-content:center;color:#fff;box-sizing:border-box"><i class="ti ti-check" style="font-size:${s*0.6}px"></i></span>`;
+const full=card(18,30,-16,'#ECE8F4',2,corner('messages'))+card(28,24,-5,'#F3E1E7',2,corner('message'))+card(48,20,13,'#fff',2,three(46)+corner('hand-stop')+check(20,2));
+const simple=card(16,30,-16,'#ECE8F4',3.5)+card(28,24,-5,'#F3E1E7',3.5)+card(48,20,13,'#fff',3.5,three(52)+check(28,3.5));
+const mini=`<div style="position:absolute;left:24px;top:14px;width:68px;height:92px;border-radius:14px;border:7px solid ${INK};background:#fff;transform:rotate(8deg)">${three(74)}${check(44,6)}</div>`;
+const L=[[full,120,'Full · ≥ 96 px','App Home, splash, 512 px icon'],[full,240,'Full · large','README, store page'],[simple,60,'Simplified · 40–95 px','Phone home screen, 192 / 180 px icons'],[mini,32,'Mini · ≤ 32 px','Favicon'],[mini,16,'Mini · 16 px','Smallest tab']];
+document.getElementById('logos').innerHTML=L.map(l=>{const s=l[1]/120;return `<div style="text-align:center;width:${Math.max(l[1],120)}px"><div style="width:${l[1]}px;height:${l[1]}px;margin:0 auto;border-radius:${Math.round(l[1]*0.22)}px;background:#F6EEF0;overflow:hidden;position:relative"><div style="position:absolute;left:0;top:0;width:120px;height:120px;transform:scale(${s});transform-origin:0 0">${l[0]}</div></div><div class="lbl" style="font-weight:600;color:#333">${l[2]}</div><div class="lbl" style="margin-top:2px">${l[3]}</div></div>`;}).join('')+
+`<div style="text-align:center"><div style="position:relative;width:120px;height:120px;margin:0 auto">${full}</div><div style="font-family:'Patrick Hand';font-size:30px;color:${INK}">Three Rounds</div><div class="lbl">Logo + wordmark (Home screen)</div></div>`;
+</script>
+</body>
+</html>

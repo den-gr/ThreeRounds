@@ -1,0 +1,96 @@
+/* Design tokens (STYLE.md, references in docs/design/): every color, size, font and duration used
+   in CSS, as variables. Components use only these; changing a value here changes it everywhere. */
+:root {
+  /* Colors: base (STYLE §2.1) */
+  --color-ink: #3a3550;
+  --color-ink-muted: #6e6888;
+  --color-paper: #f6eef0;
+  --color-card: #ffffff;
+  --color-stack-1: #ece8f4;
+  --color-stack-2: #f3e1e7;
+  --color-shadow: #d9d3e8;
+  --color-pattern: #dccfe2;
+  --color-track: #e6e0ee;
+  /* Ink at 40% behind overlays (STYLE §8) */
+  --color-dim: rgb(58 53 80 / 40%);
+
+  /* Colors: actions (STYLE §2.2) */
+  --color-guessed: #4e8c76;
+  --color-skip: #f1d3dc;
+  --color-danger: #b5443b;
+  /* Text and icons on the strong colors (ink, guessed, danger, team colors) */
+  --color-on-strong: #ffffff;
+
+  /* Colors: teams (STYLE §2.3, §4.1). Components use --team-* from the .team-0 / .team-1 classes. */
+  --color-team-a: #5b54a0;
+  --color-team-a-tint: #cfcbe6;
+  --color-team-a-pattern: #b9b3da;
+  --color-team-b: #a4573e;
+  --color-team-b-tint: #ebcfc4;
+  --color-team-b-pattern: #ddb8aa;
+
+  /* Typography (STYLE §3). Sizes in rem (1rem = 16px by default), so they follow the browser's
+     text size setting. The card font switches to Nunito here if the readability test fails. */
+  --font-family: 'Patrick Hand', system-ui, sans-serif;
+  --font-card-family: var(--font-family);
+  --font-hero: 3rem; /* 48px: the name on Home */
+  --font-countdown: 7.5rem; /* 120px: the 3-2-1 */
+  --font-card-max: 2.5rem; /* 40px → */
+  --font-card-min: 1.625rem; /* → 26px: the card word, auto-fit */
+  --font-title: 2rem; /* 32px */
+  --font-timer: 1.375rem; /* 22px */
+  --font-button: 1.125rem; /* 18px */
+  --font-body: 1.125rem; /* 18px */
+  --font-small: 1rem; /* 16px: never smaller */
+  --line-height: 1.3;
+  --line-height-card: 1.1;
+
+  /* Shapes (STYLE §4) */
+  --border-width: 1.5px;
+  --border: var(--border-width) solid var(--color-ink);
+  --radius-card: 22px;
+  --radius-button: 14px;
+  --radius-pill: 999px;
+  --shadow-soft: 0 4px 0 var(--color-shadow);
+  /* Pressed buttons move down this much and lose their shadow */
+  --press-offset: 3px;
+  --opacity-disabled: 0.45;
+  /* Secondary text on a background that may be light or dark (a chosen chip): about 5:1 on both */
+  --opacity-muted: 0.75;
+
+  /* Sizes and spacing (STYLE §4, §5) */
+  --size-tap: 48px;
+  --size-action: 48px;
+  /* Icons next to text follow the text size */
+  --size-icon: 1.2em;
+  /* The round ✓ / ✕ at the end of a review row */
+  --size-tick: 32px;
+  /* The timer circle grows with its number, so a bigger text setting still fits */
+  --size-timer: calc(var(--font-timer) * 2.5);
+  --layout-max-width: 480px;
+  /* The card keeps this far from the screen edges, so iPhone edge swipes start on the card */
+  --space-edge: 24px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+
+  /* Card stack (STYLE §5.1): the two cards under the top card */
+  --stack-1-rotate: -5deg;
+  --stack-1-offset: 6px;
+  --stack-2-rotate: 2.5deg;
+  --stack-2-offset: 3px;
+
+  /* Background pattern tile (STYLE §4.1) */
+  --pattern-tile-size: 240px;
+
+  /* Stacking order of overlays */
+  --layer-menu: 10;
+  --layer-dialog: 20;
+
+  /* Motion (STYLE §6) */
+  --dur-fast: 80ms;
+  --dur-base: 200ms;
+  --dur-slow: 600ms;
+}

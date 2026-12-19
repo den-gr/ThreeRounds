@@ -3,6 +3,7 @@
 Three Rounds is a pass-and-play party game (two teams, one phone, guess cards in three rounds: describe, one word, mime). Static Vue 3 + TypeScript + Vite PWA, hosted on GitHub Pages, no backend.
 
 The specs below are the source of truth. Read the relevant section before changing code.
+Visual references (style guide, playable prototype) are in `docs/design/`; when they disagree with STYLE.md, STYLE.md wins.
 
 @docs/TECHNICAL.md
 @docs/GAMEPLAY.md

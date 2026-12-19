@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Three Rounds — Play screen prototype (reference)</title>
+<!-- Reference only: shows the feel of a turn (swipe, sounds, timer, review).
+     Not production code. Claude Code rebuilds it as Vue components following docs/STYLE.md §5–§7. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+<style>
+:root{--ink:#3A3550;--muted:#6E6888;--paper:#F6EEF0;--stack1:#ECE8F4;--stack2:#F3E1E7;--shadow:#D9D3E8;--pattern:#DCCFE2;--track:#E6E0EE;--guessed:#4E8C76;--skip:#F1D3DC;--danger:#B5443B;--teamA:#5B54A0;--border:1.5px solid var(--ink)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#e9e4ea;font-family:'Patrick Hand',system-ui,sans-serif;color:var(--ink);font-synthesis:none;overscroll-behavior:none}
+.phone{position:relative;width:min(390px,100vw);height:min(780px,100dvh);margin:0 auto;background:var(--paper);overflow:hidden;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none}
+@media(min-width:500px){.phone{margin-top:20px;border-radius:32px;border:1px solid #d8d0da}}
+#pattern{position:absolute;inset:0;pointer-events:none}
+.top{position:relative;display:flex;justify-content:space-between;align-items:center}
+.pill{background:var(--teamA);color:#fff;padding:4px 14px;border-radius:999px;font-size:18px;display:inline-flex;gap:6px;align-items:center}
+.timer{position:relative;width:54px;height:54px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.timer svg{position:absolute;inset:0}
+.badge{position:relative;align-self:flex-start;margin-top:10px;background:#fff;border:var(--border);border-radius:999px;padding:2px 12px;font-size:16px;display:inline-flex;gap:6px;align-items:center}
+.area{position:relative;flex:1;margin:22px 24px 16px}
+.area .under{position:absolute;inset:0;border:var(--border);border-radius:22px}
+.card{position:absolute;inset:0;background:#fff;border:var(--border);border-radius:22px;box-shadow:0 4px 0 var(--shadow);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;touch-action:none;cursor:grab}
+.word{font-size:40px;line-height:1.1;overflow-wrap:break-word}
+.pack{position:absolute;bottom:14px;left:0;right:0;font-size:16px;color:var(--muted)}
+.stamp{position:absolute;top:18px;font-size:20px;padding:2px 12px;border:2px solid;border-radius:10px;opacity:0;background:#fff}
+.st-g{left:16px;color:var(--guessed);border-color:var(--guessed);transform:rotate(-12deg)}
+.st-s{right:16px;color:var(--ink);border-color:var(--ink);background:var(--skip);transform:rotate(12deg)}
+.actions{position:relative;display:flex;justify-content:space-between;padding:0 34px}
+.act{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:17px;background:none;border:0;font-family:inherit;color:var(--ink);cursor:pointer;padding:0}
+.act span{width:48px;height:48px;border-radius:50%;border:var(--border);display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:0 3px 0 var(--shadow);transition:transform 80ms}
+.act:active span{transform:translateY(3px);box-shadow:none}
+.sheet{position:absolute;inset:0;background:rgba(58,53,80,.4);display:none;align-items:flex-end}
+.sheet.on{display:flex}
+.sheet .in{width:100%;background:var(--paper);border-radius:22px 22px 0 0;padding:22px 20px 26px;max-height:85%;overflow:auto}
+.big{font-family:inherit;font-size:20px;width:100%;padding:12px;border-radius:14px;border:var(--border);background:var(--ink);color:#fff;box-shadow:0 4px 0 var(--shadow);cursor:pointer}
+.rev{display:flex;justify-content:space-between;align-items:center;background:#fff;border:var(--border);border-radius:14px;padding:8px 14px;margin-bottom:8px;font-size:20px;cursor:pointer}
+.rev i{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:var(--border);font-size:18px}
+.rev.off{color:var(--muted)}.rev.off .t{text-decoration:line-through}
+#count{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:120px;background:rgba(246,238,240,.85)}
+.ready{position:absolute;inset:0;background:#CFCBE6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+.ready h1{font-weight:400;font-size:36px;margin:0}
+@media (prefers-reduced-motion: reduce){.card{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <svg id="pattern" aria-hidden="true"></svg>
+  <div class="top">
+    <span class="pill"><i class="ti ti-star"></i>Team A · P2</span>
+    <span class="timer"><svg width="54" height="54"><circle cx="27" cy="27" r="23" fill="#fff" stroke="var(--track)" stroke-width="3"/><circle id="ring" cx="27" cy="27" r="23" fill="none" stroke="var(--teamA)" stroke-width="3" stroke-dasharray="144.5" stroke-dashoffset="0" transform="rotate(-90 27 27)" stroke-linecap="round"/></svg><span id="sec" style="position:relative">30</span></span>
+  </div>
+  <div class="badge"><i class="ti ti-message"></i>Round 2 · one word only</div>
+  <div class="area">
+    <div class="under" style="background:var(--stack1);transform:rotate(-5deg) translateY(6px)"></div>
+    <div class="under" style="background:var(--stack2);transform:rotate(2.5deg) translateY(3px)"></div>
+    <div class="card" id="card">
+      <span class="stamp st-g" id="sg">Guessed</span><span class="stamp st-s" id="ss">Skip</span>
+      <span class="word" id="word"></span><span class="pack" id="pack"></span>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="act" id="bs" aria-label="Skip"><span style="background:var(--skip)"><i class="ti ti-arrow-left"></i></span>Skip</button>
+    <button class="act" id="bg" aria-label="Guessed"><span style="background:var(--guessed);color:#fff"><i class="ti ti-check"></i></span>Guessed</button>
+  </div>
+  <div id="count"></div>
+  <div class="ready" id="ready">
+    <span class="pill"><i class="ti ti-star"></i>Team A</span>
+    <h1>Player 2 describes</h1>
+    <span class="badge" style="align-self:center;margin:0"><i class="ti ti-message"></i>Round 2 · one word only</span>
+    <p style="font-size:18px;margin:0;color:var(--ink)">Swipe right = guessed · left = skip</p>
+    <button class="big" id="start" style="max-width:260px">Start</button>
+  </div>
+  <div class="sheet" id="review"><div class="in">
+    <div style="font-size:30px">Time's up!</div>
+    <p style="font-size:18px;margin:4px 0 14px">Tap a card to remove it if it wasn't fair. <b style="font-weight:400;color:var(--teamA)" id="plus"></b></p>
+    <div id="list"></div>
+    <button class="big" id="confirm" style="margin-top:10px">Confirm</button>
+  </div></div>
+</div>
+<script>
+// ---- background: floating cards (STYLE §4.1) ----
+(function(){let seed=11;const r=()=>{seed=(seed*9301+49297)%233280;return seed/233280};const p=document.getElementById('pattern');const W=420,H=820;let s='';for(let i=0;i<34;i++){const x=r()*W,y=r()*H,a=Math.round(r()*70-35);s+=`<rect x="${(x-16).toFixed(0)}" y="${(y-22).toFixed(0)}" width="32" height="44" rx="6" fill="none" stroke="#DCCFE2" stroke-width="1.3" transform="rotate(${a} ${x.toFixed(0)} ${y.toFixed(0)})"/>`;}p.setAttribute('width',W);p.setAttribute('height',H);p.innerHTML=s;})();
+// ---- data ----
+const deck=[['Jurassic Park','Movies'],['Albert Einstein','Famous people'],['The Lion King','Movies'],['Cleopatra','Famous people'],['Titanic','Movies'],['Leonardo da Vinci','Famous people'],['Star Wars','Movies'],['Marie Curie','Famous people'],['Frozen','Movies'],['Napoleon','Famous people']];
+let queue=[],solved=[],busy=false,playing=false,endsAt=0,raf=0,ac=null;
+const $=id=>document.getElementById(id),card=$('card'),sg=$('sg'),ss=$('ss');
+// ---- sounds (STYLE §7): soft, generated with Web Audio ----
+function tone(notes,type='sine'){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const n=ac.currentTime;notes.forEach(([f,t,d=0.16])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0.0001,n+t);g.gain.exponentialRampToValueAtTime(0.22,n+t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,n+t+d);o.connect(g);g.connect(ac.destination);o.start(n+t);o.stop(n+t+d+0.02);});}catch(e){}}
+const snd={guessed:()=>tone([[660,0],[990,0.09]],'triangle'),skip:()=>tone([[440,0],[300,0.08]]),beep:h=>tone([[h?880:520,0,0.12]]),tick:()=>tone([[1200,0,0.05]]),timeUp:()=>tone([[330,0,0.25],[262,0.22,0.35]]),pop:()=>tone([[700,0,0.06]])};
+const buzz=ms=>{if(navigator.vibrate)navigator.vibrate(ms)};
+// ---- card ----
+function show(){const c=queue[0];$('word').textContent=c?c[0]:'';$('pack').textContent=c?c[1]:'';fit();}
+function fit(){const w=$('word');let s=40;w.style.fontSize=s+'px';while(s>26&&(w.scrollHeight>card.clientHeight*0.6||w.scrollWidth>card.clientWidth-40)){s-=2;w.style.fontSize=s+'px';}}
+function move(dx){card.style.transform=`translateX(${dx}px) rotate(${dx/14}deg)`;const p=Math.min(Math.abs(dx)/(card.clientWidth*0.35),1);sg.style.opacity=dx>0?p:0;ss.style.opacity=dx<0?p:0;}
+function commit(kind){if(busy||!playing||!queue.length)return;if(kind==='skip'&&queue.length===1){move(0);return;}busy=true;const d=kind==='guessed'?1:-1;card.style.transition='transform 250ms ease-out';card.style.transform=`translateX(${d*420}px) rotate(${d*28}deg)`;(kind==='guessed'?sg:ss).style.opacity=1;snd[kind]();buzz(kind==='guessed'?30:15);
+  setTimeout(()=>{const c=queue.shift();if(kind==='guessed')solved.push({c,on:true});else queue.push(c);card.style.transition='none';card.style.transform='scale(0.94)';sg.style.opacity=ss.style.opacity=0;show();requestAnimationFrame(()=>{card.style.transition='transform 180ms ease-out';card.style.transform='none';busy=false;if(!queue.length)end();});},250);}
+// ---- swipe (STYLE §5.2): follow finger, commit at 35% width or fast flick, ignore vertical drags ----
+let x0=null,y0=0,t0=0,dx=0,vertical=false;
+card.addEventListener('pointerdown',e=>{if(busy||!playing)return;x0=e.clientX;y0=e.clientY;t0=performance.now();dx=0;vertical=false;card.setPointerCapture(e.pointerId);card.style.transition='none';});
+card.addEventListener('pointermove',e=>{if(x0===null)return;const ddx=e.clientX-x0,ddy=e.clientY-y0;if(!dx&&Math.abs(ddy)>Math.abs(ddx)&&Math.abs(ddy)>10)vertical=true;if(vertical)return;dx=ddx;move(dx);});
+function release(){if(x0===null)return;const v=Math.abs(dx)/Math.max(1,performance.now()-t0);x0=null;if(!vertical&&(Math.abs(dx)>card.clientWidth*0.35||(v>0.5&&Math.abs(dx)>30)))commit(dx>0?'guessed':'skip');else{card.style.transition='transform 200ms ease-out';move(0);}}
+card.addEventListener('pointerup',release);card.addEventListener('pointercancel',release);
+$('bg').onclick=()=>commit('guessed');$('bs').onclick=()=>commit('skip');
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')commit('guessed');if(e.key==='ArrowLeft')commit('skip');});
+// ---- turn: ready → 3-2-1 → 30 s → review ----
+$('start').onclick=()=>{$('ready').style.display='none';queue=deck.slice().sort(()=>Math.random()-0.5);solved=[];show();let n=3;const cd=$('count');cd.style.display='flex';const step=()=>{if(n===0){cd.style.display='none';begin();return;}cd.textContent=n;snd.beep(n===1);n--;setTimeout(step,1000);};step();};
+let lastSec=31;
+function begin(){playing=true;endsAt=performance.now()+30000;lastSec=31;tick();}
+function tick(){const left=Math.max(0,endsAt-performance.now()),sec=Math.ceil(left/1000);$('sec').textContent=sec;$('ring').setAttribute('stroke-dashoffset',(144.5*(1-left/30000)).toFixed(1));const last=sec<=5;$('ring').setAttribute('stroke',last?'var(--danger)':'var(--teamA)');$('sec').style.color=last?'var(--danger)':'var(--ink)';if(last&&sec!==lastSec&&sec>0)snd.tick();lastSec=sec;if(left<=0){end(true);return;}raf=requestAnimationFrame(tick);}
+function end(timeUp){if(!playing)return;playing=false;cancelAnimationFrame(raf);if(timeUp){snd.timeUp();buzz(300);}renderReview();$('review').classList.add('on');}
+function renderReview(){const l=$('list');l.innerHTML=solved.length?'':'<p style="font-size:18px;color:var(--muted)">No cards guessed</p>';solved.forEach((s,i)=>{const d=document.createElement('div');d.className='rev'+(s.on?'':' off');d.innerHTML=`<span class="t">${s.c[0]}</span><i class="ti ${s.on?'ti-check':'ti-x'}" style="background:${s.on?'var(--guessed)':'#fff'};color:${s.on?'#fff':'var(--muted)'}"></i>`;d.onclick=()=>{s.on=!s.on;snd.pop();renderReview();};l.appendChild(d);});$('plus').textContent='Team A: +'+solved.filter(s=>s.on).length;}
+$('confirm').onclick=()=>{$('review').classList.remove('on');$('ready').style.display='flex';$('sec').textContent='30';$('ring').setAttribute('stroke-dashoffset','0');};
+show();
+</script>
+</body>
+</html>

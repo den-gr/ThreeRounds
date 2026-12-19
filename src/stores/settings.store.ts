@@ -6,11 +6,9 @@ import {
   CARD_COUNT_OPTIONS,
   DEFAULT_CARD_COUNT,
   DEFAULT_PLAYERS_PER_TEAM,
-  MAX_PLAYERS_PER_TEAM,
-  MIN_PLAYERS_PER_TEAM,
-  TEAM_NAME_MAX_LENGTH,
 } from '@/config/game.config'
 import { DEFAULT_LOCALE, isSupportedLocale, type Locale } from '@/config/locales.config'
+import { cleanTeamName, isValidPlayerCount } from '@/core/setup'
 import type { GameSetup, Team } from '@/core/types'
 import { isRecord } from '@/core/validation'
 import { setLocale, t } from '@/i18n'
@@ -52,15 +50,11 @@ function nonAdultPackIds(ids: unknown): string[] {
 
 function cleanTeam(value: unknown, fallback: Team): Team {
   if (!isRecord(value)) return fallback
-  const name =
-    typeof value.name === 'string' ? value.name.trim().slice(0, TEAM_NAME_MAX_LENGTH) : ''
-  const count = value.playerCount
-  const validCount =
-    typeof count === 'number' &&
-    Number.isInteger(count) &&
-    count >= MIN_PLAYERS_PER_TEAM &&
-    count <= MAX_PLAYERS_PER_TEAM
-  return { name: name || fallback.name, playerCount: validCount ? count : fallback.playerCount }
+  const name = typeof value.name === 'string' ? value.name : ''
+  return {
+    name: cleanTeamName(name, fallback.name),
+    playerCount: isValidPlayerCount(value.playerCount) ? value.playerCount : fallback.playerCount,
+  }
 }
 
 const isCardCountOption = (value: unknown): value is number =>

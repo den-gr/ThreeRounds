@@ -5,7 +5,7 @@ import { SUPPORTED_LOCALES } from '@/config/locales.config'
 import { dictionaries, t, type TranslationKey } from '@/i18n'
 import { en } from '@/i18n/locales/en'
 
-/** Every text in a dictionary, as [key, text] pairs ("turn.points.one" for plural forms). */
+/** Every text in a dictionary, as [key, text] pairs ("ready.cardsLeft.one" for plural forms). */
 function texts(node: unknown, prefix = ''): [string, string][] {
   if (typeof node === 'string') return [[prefix, node]]
   if (typeof node !== 'object' || node === null) return [[prefix, '']]
@@ -51,9 +51,9 @@ describe('t()', () => {
   })
 
   it('picks the singular or plural form from count and fills in the placeholder', () => {
-    expect(t('turn.points', { count: 1 })).toBe('1 point')
-    expect(t('turn.points', { count: 3 })).toBe('3 points')
-    expect(t('turn.points', { count: 0 })).toBe('0 points')
+    expect(t('ready.cardsLeft', { count: 1 })).toBe('1 card left')
+    expect(t('ready.cardsLeft', { count: 3 })).toBe('3 cards left')
+    expect(t('ready.cardsLeft', { count: 0 })).toBe('0 cards left')
   })
 
   it('shows the key instead of a blank for an unknown key', () => {

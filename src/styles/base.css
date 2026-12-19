@@ -1,0 +1,165 @@
+/* Global rules (STYLE §3–4, TECHNICAL §8): reset, one centred full-height column inside the safe
+   areas, the background pattern, touch settings, team colors, and the classes screens share. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-family);
+  font-size: var(--font-body);
+  font-weight: normal;
+  font-synthesis: none; /* the handwritten font has one weight: never fake a bold */
+  line-height: var(--line-height);
+  overscroll-behavior: none; /* no pull-to-refresh in the middle of a game */
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+p,
+th,
+legend {
+  margin: 0;
+  font-weight: inherit;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation; /* no double-tap zoom on controls */
+}
+
+:focus-visible {
+  outline: var(--border-width) dashed var(--color-ink);
+  outline-offset: var(--space-xs);
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-width: var(--layout-max-width);
+  margin: 0 auto;
+  padding: max(var(--space-md), env(safe-area-inset-top))
+    max(var(--space-md), env(safe-area-inset-right))
+    max(var(--space-md), env(safe-area-inset-bottom))
+    max(var(--space-md), env(safe-area-inset-left));
+}
+
+/* ─── Team colors (STYLE §2.3): .team-0 = Team A, .team-1 = Team B ─── */
+
+.team-0 {
+  --team-strong: var(--color-team-a);
+  --team-tint: var(--color-team-a-tint);
+  --team-pattern: var(--color-team-a-pattern);
+}
+
+.team-1 {
+  --team-strong: var(--color-team-b);
+  --team-tint: var(--color-team-b-tint);
+  --team-pattern: var(--color-team-b-pattern);
+}
+
+/* ─── Background (STYLE §4.1): paper, or the team tint on Ready and Game end ─── */
+
+/* Full-screen layer behind everything. The SVG tile is a mask, so CSS chooses its color. */
+.screen-background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--team-tint, var(--color-paper));
+}
+
+.screen-background::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--team-pattern, var(--color-pattern));
+  -webkit-mask: url('../assets/backgrounds/floating-cards.svg') repeat 0 0 /
+    var(--pattern-tile-size);
+  mask: url('../assets/backgrounds/floating-cards.svg') repeat 0 0 / var(--pattern-tile-size);
+}
+
+/* ─── Shared layout ─── */
+
+/* A full screen: one column that fills the height. */
+.screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+/* Main actions, pushed to the bottom of the screen (the thumb zone, STYLE §4). */
+.screen-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-top: auto;
+}
+
+/* Kept in view at the bottom of a long screen (Setup, Review). */
+.screen-actions.sticky {
+  position: sticky;
+  bottom: 0;
+  padding-block: var(--space-sm);
+}
+
+/* White panel for body text: small text never sits directly on the background (STYLE §4.1). */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border: var(--border);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+}
+
+/* Large text may sit directly on the background (≥ 24px, STYLE §4.1). */
+.title {
+  font-size: var(--font-title);
+  text-align: center;
+}
+
+.muted {
+  color: var(--color-ink-muted);
+}
+
+.small {
+  font-size: var(--font-small);
+}
+
+/* Dimmed full-screen layer behind the menu and the dialogs. */
+.overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-menu);
+  display: flex;
+  background: var(--color-dim);
+}
+
+/* Read by screen readers, not shown. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
