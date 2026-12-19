@@ -50,7 +50,8 @@ Rules:
 Some packs contain adult content. They're marked `"adult": true` in their file (TECHNICAL §6.2).
 - In setup, adult packs are listed in a separate, **collapsed** group "18+ packs", with an "18+" marker on each.
 - Opening the group asks: **"These packs contain adult content. Confirm that all players are 18 or older."** (Confirm / Cancel). Cancel keeps the group closed; after Confirm it stays open until Setup is left.
-- When the card language has no adult pack, the group isn't shown.
+- The group lists the card language's adult packs that are **switched on in Settings** (§9). When there is none (the language has no adult pack, or all are switched off: a "family mode"), the group isn't shown.
+- Switching an adult pack on in Settings never selects it and never confirms the age: it only lets Setup's 18+ group offer it.
 - The confirmation is **never saved**. Every new setup starts with the group collapsed and no adult pack selected, so a later family game on the same phone never shows adult cards by surprise.
 - **Play again** at the end of a game (same group of players, straight away) keeps the same packs, including confirmed adult packs, without asking again.
 - While an adult pack is in play, the Ready screen shows a small "18+" marker.
@@ -191,7 +192,7 @@ flowchart TD
 | Home | (app screen) | Logo, **Continue game** (main button, only if a saved game exists), **New game**, **Tutorial**, **Settings**. If a saved game was deleted because the app was updated, a one-time note says so (TECHNICAL §7.1) |
 | Tutorial | (overlay) | The short rules: the goal (a competitive game: guess as many cards as you can; the team with more points wins), teams and turns (best with 4 to 12 players, more can play), the three round rules (rounds 1 and 2: no word of the card, no part of one, no translation), "broke the rule → skip the card", swipe directions, "a guess counts only before 0", how the review works. At the bottom **Back** returns to the screen it was opened from (from Home: the main menu); opened from Home, a **Try the controls** button also opens Practice (§8) |
 | Practice | (overlay) | §8. Looks like the Play screen, full screen |
-| Settings | (overlay) | **UI language** (a list of the supported languages: English and Italian for now; on the first start it follows the phone's language). **Sound on/off**. **Card packs**: a switch per pack of the card language; only switched-on packs are offered in Setup and Practice. At least one pack stays on. A pack added later starts switched on. 18+ packs aren't listed: they always go through the confirmation in Setup (§3.1) |
+| Settings | (overlay) | **UI language** (a list of the supported languages: English and Italian for now; on the first start it follows the phone's language). **Sound on/off**. **Card packs**: a switch per pack of the card language; only switched-on packs are offered in Setup and Practice. At least one pack stays on. A pack added later starts switched on. **18+ packs**: their own group, a switch per adult pack of the card language (with the "18+" marker); all of them may be off. Only switched-on ones appear in Setup's 18+ group, which still asks for the confirmation every time (§3.1) |
 | Setup | (app screen) | Everything the players choose for a new game (§3): card packs, number of cards, players per team, team names. Plus Try the controls and Start |
 | Ready | `turnReady` | Team, player number, round rule, cards left, scores, "18+" marker if relevant, Start |
 | Play | `turnPlay` | 3-2-1 countdown, then swipeable card stack, timer, round rule, Skip / Guessed buttons |
@@ -230,4 +231,4 @@ flowchart TD
 | 12 | Practice mode | Unlimited sandbox with the real controls; never touches the saved game; never shows the current game's cards |
 | 13 | Adult packs | Marked in the pack file, hidden and never pre-selected, confirmation every new setup; kept on Play again (§3.1) |
 | 14 | Ending | "End game" deletes the game; "Home"/Back keeps it saved for Continue |
-| 15 | Packs in Settings | Settings switches packs on/off; Setup offers only the switched-on ones and still picks per game. 18+ packs stay out of Settings |
+| 15 | Packs in Settings | Settings switches packs on/off; Setup offers only the switched-on ones and still picks per game. 18+ packs have their own switches (all may be off); Setup still asks for the age every time and never pre-selects them |

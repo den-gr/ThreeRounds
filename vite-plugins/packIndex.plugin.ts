@@ -1,8 +1,8 @@
 // Vite plugin: creates the module "virtual:pack-index", the list of every card pack WITHOUT its
 // cards (id, name, card count…). Setup shows it right away; each pack's cards are a separate
-// file, downloaded only when the pack is used (TECHNICAL §6.3).
+// file, downloaded only when the pack is used (TECHNICAL §6.3). In dev it follows the pack files.
 import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import type { Plugin } from 'vite'
 import { toPackInfo, validatePack } from '../src/core/validation.ts'
 import type { PackInfo } from '../src/core/types.ts'
@@ -21,6 +21,23 @@ export function packIndexPlugin(): Plugin {
     configResolved(config) {
       root = config.root
     },
+    // Dev server: a pack file added or deleted (also a whole new language folder) rebuilds the
+    // index and reloads the page, so the packs offered always match the files. Edits to a pack
+    // are followed through addWatchFile below.
+    configureServer(server) {
+      const packsDir = join(root, PACKS_DIR)
+      const onPackFileAddedOrDeleted = (file: string) => {
+        // A pack is <language>/<file>.json, right inside src/packs/.
+        const parts = relative(packsDir, file).split(sep)
+        if (parts.length !== 2 || parts[0] === '..' || !file.endsWith('.json')) return
+        const client = server.environments.client
+        const index = client.moduleGraph.getModuleById(RESOLVED_ID)
+        if (index) client.moduleGraph.invalidateModule(index)
+        client.hot.send({ type: 'full-reload' })
+      }
+      server.watcher.on('add', onPackFileAddedOrDeleted)
+      server.watcher.on('unlink', onPackFileAddedOrDeleted)
+    },
     resolveId(id) {
       return id === VIRTUAL_ID ? RESOLVED_ID : undefined
     },
@@ -36,7 +53,7 @@ export function packIndexPlugin(): Plugin {
           if (!file.endsWith('.json')) continue
           const filePath = join(packsDir, language, file)
           const source = `${language}/${file}`
-          // Dev server: editing a pack file rebuilds the index. (A new file needs a restart.)
+          // Dev server: editing a pack file rebuilds the index.
           this.addWatchFile(filePath)
 
           let data: unknown

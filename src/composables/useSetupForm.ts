@@ -26,8 +26,8 @@ export function useSetupForm() {
 
   /** The card language's packs switched on in Settings (card language: TECHNICAL §6). */
   const offeredPacks = computed(() => settingsStore.packsOn)
-  /** The card language's 18+ packs, in their own group (GAMEPLAY §3.1). */
-  const adultPacks = computed(() => settingsStore.languagePacks.filter((pack) => pack.adult))
+  /** The card language's 18+ packs switched on in Settings, in their own group (GAMEPLAY §3.1). */
+  const adultPacks = computed(() => settingsStore.adultPacksOn)
   /**
    * The 18+ group opens only after the players confirm their age, and only for this Setup: the
    * confirmation is never saved, so every new Setup starts with the group closed.

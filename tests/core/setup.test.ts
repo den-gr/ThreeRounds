@@ -16,6 +16,7 @@ import {
   isValidPlayerCount,
   sameTeamNames,
   setupProblem,
+  switchedOnAdultPacks,
   switchedOnPacks,
   switchPack,
   tooManyPlayers,
@@ -132,9 +133,21 @@ describe('packs switched on in Settings', () => {
     expect(switchPack(packs, ['en-a'], 'en-b', false)).toEqual(['en-a'])
   })
 
-  it('never list adult or unknown packs as switched off', () => {
-    expect(switchPack(packs, [], 'en-adult', false)).toEqual([])
+  it('never list unknown packs as switched off', () => {
     expect(switchPack(packs, [], 'en-gone', false)).toEqual([])
+  })
+
+  it('keep adult packs in their own list, which may be empty', () => {
+    expect(ids(switchedOnAdultPacks(packs, []))).toEqual(['en-adult'])
+    const off = switchPack(packs, [], 'en-adult', false)
+    expect(off).toEqual(['en-adult'])
+    expect(switchedOnAdultPacks(packs, off)).toEqual([])
+    expect(ids(switchedOnPacks(packs, off))).toEqual(['en-a', 'en-b']) // the others are untouched
+    expect(switchPack(packs, off, 'en-adult', true)).toEqual([])
+  })
+
+  it('switch adult packs off even when only one other pack is on', () => {
+    expect(switchPack(packs, ['en-a'], 'en-adult', false)).toEqual(['en-a', 'en-adult'])
   })
 })
 

@@ -100,6 +100,9 @@ export const en = {
     packs: 'Card packs',
     packsHint: 'Only the packs switched on are offered in a new game and in Practice.',
     lastPackOn: 'At least one pack stays on.',
+    adultPacks: '18+ packs',
+    adultPacksHint:
+      'The packs switched on are offered in the 18+ group of a new game, after the age confirmation. All off: no 18+ group.',
   },
   tutorial: {
     title: 'How to play',

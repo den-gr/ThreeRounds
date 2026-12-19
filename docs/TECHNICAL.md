@@ -361,7 +361,7 @@ One JSON file = one pack. Example `src/packs/en/movies.json`:
   - Setup needs each pack's name, card count and `adult` flag right away. Vite can't import half of a JSON file, so a small build plugin (`vite-plugins/packIndex.plugin.ts`) reads every pack file at build time and generates the module `virtual:pack-index`: every valid pack **without its cards** (`PackInfo`).
   - The cards are loaded with a lazy `import.meta.glob('/src/packs/*/*.json')`: Vite turns each pack into its own small file, downloaded only when that pack is used (selected in Setup, or a game starts).
   - The PWA still caches every pack file for offline play.
-  - In `npm run dev`, editing a pack updates the index; a **new** pack file needs a dev-server restart.
+  - In `npm run dev`, the index follows the pack files: editing, adding or deleting a pack (or a whole language folder) rebuilds it and reloads the page. No restart needed.
 - Each pack is validated by `core/validation.ts`: required fields, card text length, no duplicate cards, `adult` is boolean if present, and its language matches its folder.
   - The plugin skips invalid packs with a build warning.
   - `packs.service` checks again when it loads a pack's cards.
@@ -384,7 +384,7 @@ One JSON file = one pack. Example `src/packs/en/movies.json`:
 ### 7.1 How
 - Two separate saved items (keys in `storage.config.ts`):
   - **game**: the whole `GameState`; deleted when a game ends or is ended from the menu.
-  - **settings**: UI language, last **non-adult** packs, the packs switched off in Settings (GAMEPLAY §9), number of cards, team sizes and names, sound on/off, "first launch hint seen", "silent-mode hint seen"; kept forever. A setting an older version saved and this one doesn't know is dropped. The 18+ confirmation is **never** saved.
+  - **settings**: UI language, last **non-adult** packs, the packs switched off in Settings (GAMEPLAY §9; 18+ ones too: that only hides them from Setup's 18+ group, it never selects one), number of cards, team sizes and names, sound on/off, "first launch hint seen", "silent-mode hint seen"; kept forever. A setting an older version saved and this one doesn't know is dropped. The 18+ confirmation is **never** saved.
 - `GameState` is a plain serializable object (no classes, no functions, no `Date` objects; times as numbers in ms).
 - The game store saves the game together with the Setup choices it came from (needed for Play again). It saves on **every state change** (a synchronous Vue `watch` on the store state) and also on `visibilitychange → hidden` / `pagehide` (the last reliable moment on mobile).
 - On app start the app always opens on **Home**. If a valid saved game exists, Home shows **Continue game** as the main button; Continue restores the saved phase. **New game** with a saved game asks "Discard the current game?" first.

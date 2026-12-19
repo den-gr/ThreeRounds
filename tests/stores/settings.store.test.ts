@@ -1,5 +1,5 @@
 // Tests for stores/settings.store.ts: defaults, checking saved values, the phone's language on the
-// first start, packs switched on and off, never remembering adult packs.
+// first start, packs switched on and off (18+ ones too), never remembering adult packs.
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_CARD_COUNT } from '@/config/game.config'
@@ -68,7 +68,7 @@ describe('sanitizeSettings', () => {
       lastPackIds: ['en-movies'],
       teams: [{ name: 'Cats', playerCount: 3 }, defaultSettings().teams[1]],
       soundOn: false,
-      packsOff: ['en-animals'],
+      packsOff: ['en-animals', adultPack.id], // an 18+ pack switched off stays off
     })
   })
 })
@@ -102,6 +102,21 @@ describe('useSettingsStore', () => {
     expect(ids()).toContain('en-movies')
     setActivePinia(createPinia()) // like a reload
     expect(useSettingsStore().settings.packsOff).toEqual(store.settings.packsOff)
+  })
+
+  it('switches 18+ packs off and on in their own list, all of them if wanted', () => {
+    const store = useSettingsStore()
+    const adultIds = () => store.adultPacksOn.map((pack) => pack.id)
+    expect(adultIds()).toEqual(['en-after-dark'])
+
+    store.setPackOn('en-after-dark', false)
+    expect(adultIds()).toEqual([]) // Setup then shows no 18+ group
+    expect(store.packsOn.length).toBeGreaterThan(0) // the other packs are untouched
+    setActivePinia(createPinia()) // like a reload
+    expect(useSettingsStore().adultPacksOn).toEqual([])
+
+    useSettingsStore().setPackOn('en-after-dark', true)
+    expect(useSettingsStore().adultPacksOn.map((pack) => pack.id)).toEqual(['en-after-dark'])
   })
 
   it("follows the phone's language on the very first start only", () => {

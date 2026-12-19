@@ -98,6 +98,9 @@ export const it: Translation = {
     packs: 'Mazzi di carte',
     packsHint: 'Una nuova partita e la prova usano solo i mazzi attivi.',
     lastPackOn: 'Almeno un mazzo resta attivo.',
+    adultPacks: 'Mazzi 18+',
+    adultPacksHint:
+      'I mazzi attivi compaiono nel gruppo 18+ di una nuova partita, dopo la conferma dell’età. Tutti spenti: nessun gruppo 18+.',
   },
   tutorial: {
     title: 'Come si gioca',

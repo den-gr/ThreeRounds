@@ -9,7 +9,13 @@ import {
   DEFAULT_PLAYERS_PER_TEAM,
 } from '@/config/game.config'
 import { DEFAULT_LOCALE, isSupportedLocale, type Locale } from '@/config/locales.config'
-import { cleanTeamName, isValidPlayerCount, switchedOnPacks, switchPack } from '@/core/setup'
+import {
+  cleanTeamName,
+  isValidPlayerCount,
+  switchedOnAdultPacks,
+  switchedOnPacks,
+  switchPack,
+} from '@/core/setup'
 import type { GameSetup, Team } from '@/core/types'
 import { isRecord } from '@/core/validation'
 import { locale, matchLocale, setLocale, t } from '@/i18n'
@@ -27,8 +33,10 @@ export interface AppSettings {
   teams: [Team, Team]
   soundOn: boolean
   /**
-   * Packs switched off in Settings: Setup and Practice don't offer them (GAMEPLAY §9). The ones
-   * switched off are stored, not the ones on, so a pack added later starts switched on.
+   * Packs switched off in Settings: Setup and Practice don't offer them, and Setup's 18+ group
+   * leaves out the 18+ ones (GAMEPLAY §9). The ones switched off are stored, not the ones on, so
+   * a pack added later starts switched on. Not "last used": an 18+ pack is still never chosen
+   * without the age confirmation.
    */
   packsOff: string[]
   /** "New here? Start with the Tutorial" on Home, until the first tap on a Home button. */
@@ -53,13 +61,15 @@ export function defaultSettings(): AppSettings {
   }
 }
 
-/**
- * Only ids of existing, non-adult packs: adult packs are never remembered (GAMEPLAY §3.1), and
- * Settings never lists them.
- */
-function nonAdultPackIds(ids: unknown): string[] {
+/** Only ids of packs that exist (any pack, adult ones too). */
+function existingPackIds(ids: unknown): string[] {
   if (!Array.isArray(ids)) return []
-  return ids.filter((id): id is string => typeof id === 'string' && findPack(id)?.adult === false)
+  return ids.filter((id): id is string => typeof id === 'string' && findPack(id) !== undefined)
+}
+
+/** Only ids of existing, non-adult packs: adult packs are never remembered (GAMEPLAY §3.1). */
+function nonAdultPackIds(ids: unknown): string[] {
+  return existingPackIds(ids).filter((id) => findPack(id)?.adult === false)
 }
 
 function cleanTeam(value: unknown, fallback: Team): Team {
@@ -87,7 +97,7 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     cardCount: isCardCountOption(raw.cardCount) ? raw.cardCount : defaults.cardCount,
     teams: [cleanTeam(teams[0], defaults.teams[0]), cleanTeam(teams[1], defaults.teams[1])],
     soundOn: bool(raw.soundOn, defaults.soundOn),
-    packsOff: nonAdultPackIds(raw.packsOff),
+    packsOff: existingPackIds(raw.packsOff),
     firstLaunchHintSeen: bool(raw.firstLaunchHintSeen, defaults.firstLaunchHintSeen),
     silentHintSeen: bool(raw.silentHintSeen, defaults.silentHintSeen),
   }
@@ -145,8 +155,15 @@ export const useSettingsStore = defineStore('settings', () => {
   const languagePacks = computed(() => packsForLanguage(locale.value))
   /** The card language's packs switched on in Settings, never adult ones (GAMEPLAY §9). */
   const packsOn = computed(() => switchedOnPacks(languagePacks.value, settings.value.packsOff))
+  /** The card language's 18+ packs switched on: the ones Setup's 18+ group offers (§3.1). */
+  const adultPacksOn = computed(() =>
+    switchedOnAdultPacks(languagePacks.value, settings.value.packsOff),
+  )
 
-  /** Switch a pack on or off in Settings. Switching off the last pack that is on is refused. */
+  /**
+   * Switch a pack on or off in Settings. Switching off the last non-adult pack that is on is
+   * refused; 18+ packs can all be off.
+   */
   function setPackOn(packId: string, on: boolean): void {
     update({ packsOff: switchPack(languagePacks.value, settings.value.packsOff, packId, on) })
   }
@@ -163,6 +180,7 @@ export const useSettingsStore = defineStore('settings', () => {
     settings,
     languagePacks,
     packsOn,
+    adultPacksOn,
     setUiLocale,
     followPhoneLanguage,
     setSoundOn,

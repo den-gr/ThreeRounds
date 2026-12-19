@@ -28,7 +28,7 @@
 3. Run `npm run test`. If something is wrong, the test says which file and which card.
 4. Commit with a message like `content: add en/famous-people pack`.
 
-The app finds the new pack automatically. Nothing else to change. (If `npm run dev` is already running, restart it once so it sees the new file.)
+The app finds the new pack automatically. Nothing else to change. (If `npm run dev` is running, the page reloads with the new pack.)
 
 ### Rules
 | Field | Rule |

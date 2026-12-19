@@ -68,9 +68,9 @@ export function defaultPackIds(
 }
 
 /**
- * The packs switched on in Settings (GAMEPLAY §9): the non-adult packs not switched off. If every
- * one is off (only possible with old saved settings), all of them, so a game can always start.
- * Adult packs are never in this list: they always go through the 18+ group of Setup.
+ * The non-adult packs switched on in Settings (GAMEPLAY §9): those not switched off. If every one
+ * is off (only possible with old saved settings), all of them, so a game can always start.
+ * Adult packs are never in this list: they have their own (switchedOnAdultPacks).
  */
 export function switchedOnPacks(
   packs: readonly PackInfo[],
@@ -82,8 +82,20 @@ export function switchedOnPacks(
 }
 
 /**
- * The switched-off list after switching one pack on or off. Switching off the last pack that is
- * on is refused (the list comes back unchanged): at least one pack stays on.
+ * The adult packs switched on in Settings: the ones Setup's 18+ group offers (GAMEPLAY §3.1).
+ * Unlike the other packs, all of them may be off: Setup then shows no 18+ group.
+ */
+export function switchedOnAdultPacks(
+  packs: readonly PackInfo[],
+  switchedOffIds: readonly string[],
+): PackInfo[] {
+  return packs.filter((pack) => pack.adult && !switchedOffIds.includes(pack.id))
+}
+
+/**
+ * The switched-off list after switching one pack on or off. Switching off the last non-adult pack
+ * that is on is refused (the list comes back unchanged): at least one stays on. Adult packs can
+ * all be off.
  */
 export function switchPack(
   packs: readonly PackInfo[],
@@ -92,9 +104,10 @@ export function switchPack(
   on: boolean,
 ): string[] {
   if (on) return switchedOffIds.filter((id) => id !== packId)
-  const known = packs.some((pack) => pack.id === packId && !pack.adult)
+  const target = packs.find((pack) => pack.id === packId)
   const stillOn = switchedOnPacks(packs, switchedOffIds).filter((pack) => pack.id !== packId)
-  if (!known || stillOn.length === 0 || switchedOffIds.includes(packId)) {
+  const isLastOn = target !== undefined && !target.adult && stillOn.length === 0
+  if (target === undefined || isLastOn || switchedOffIds.includes(packId)) {
     return [...switchedOffIds]
   }
   return [...switchedOffIds, packId]

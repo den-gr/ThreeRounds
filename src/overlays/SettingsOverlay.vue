@@ -1,8 +1,9 @@
 <script setup lang="ts">
-// Settings (GAMEPLAY §9), a sheet opened from Home: the UI language, Sound on/off, and a switch
-// for each card pack of the card language. Only switched-on packs are offered in Setup and
-// Practice; at least one stays on. 18+ packs aren't listed: they always go through Setup's 18+ group.
+// Settings (GAMEPLAY §9), a sheet opened from Home: the UI language, Sound on/off, a switch for
+// each card pack of the card language (only switched-on packs are offered in Setup and Practice;
+// at least one stays on) and, in their own group, for each 18+ pack (any number may be off).
 import { computed } from 'vue'
+import AdultPill from '@/components/AdultPill.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import BottomSheet from '@/components/BottomSheet.vue'
 import ChoiceChip from '@/components/ChoiceChip.vue'
@@ -18,6 +19,10 @@ const packs = computed(() => store.languagePacks.filter((pack) => !pack.adult))
 const isOn = (id: string) => store.packsOn.some((pack) => pack.id === id)
 /** The last pack that is on can't be switched off. */
 const isLastOn = (id: string) => store.packsOn.length === 1 && isOn(id)
+
+/** The card language's 18+ packs; none in this language: no 18+ group here either. */
+const adultPacks = computed(() => store.languagePacks.filter((pack) => pack.adult))
+const isAdultOn = (id: string) => store.adultPacksOn.some((pack) => pack.id === id)
 </script>
 
 <template>
@@ -58,6 +63,21 @@ const isLastOn = (id: string) => store.packsOn.length === 1 && isOn(id)
         <span class="muted small">{{ t('setup.packCards', { count: pack.cardCount }) }}</span>
       </ToggleSwitch>
       <p v-if="store.packsOn.length === 1" class="muted small">{{ t('settings.lastPackOn') }}</p>
+    </section>
+
+    <section v-if="adultPacks.length > 0" class="group">
+      <h3 class="group-title">{{ t('settings.adultPacks') }}</h3>
+      <p class="muted small">{{ t('settings.adultPacksHint') }}</p>
+      <ToggleSwitch
+        v-for="pack in adultPacks"
+        :key="pack.id"
+        :checked="isAdultOn(pack.id)"
+        @change="(on) => store.setPackOn(pack.id, on)"
+      >
+        {{ pack.name }}
+        <AdultPill />
+        <span class="muted small">{{ t('setup.packCards', { count: pack.cardCount }) }}</span>
+      </ToggleSwitch>
     </section>
 
     <template #actions>
