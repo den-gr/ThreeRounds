@@ -1,0 +1,31 @@
+# Files git must never track: dependencies, build output, logs, editor and OS files, secrets.
+# Keep in sync with TECHNICAL §9 (Git).
+
+# Dependencies and build output
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.tsbuildinfo
+.eslintcache
+*.timestamp-*-*.mjs
+
+# Logs
+*.log
+
+# Environment files (none are needed, but never commit them)
+.env*
+*.local
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editors: share only the recommended extensions and workspace settings
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+
+# Claude Code personal settings
+.claude/settings.local.json

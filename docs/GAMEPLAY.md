@@ -1,0 +1,229 @@
+# Three Rounds — Gameplay Specification
+
+> Status: **v1.0 — ready for implementation**.
+> Audience: the developer (human) and Claude Code. This file is the source of truth for *what* the game does.
+> Companion docs: `docs/TECHNICAL.md` (how it's built), `docs/STYLE.md` (how it looks, moves and sounds).
+> Every number in this file is a default and lives in `src/config/game.config.ts`, never hard-coded.
+
+---
+
+## 1. The game in one paragraph
+
+Two teams play on one phone, passing it around. A deck of cards (words or names) is drawn from the selected card packs. In each turn, one player of the active team has **30 seconds** to make teammates guess as many cards as possible, swiping each card right (guessed) or left (skip). The **same deck** is played in three rounds with increasingly strict rules: free description, then one word only, then mime only. Each guessed card is worth 1 point. After round 3, the team with more points wins.
+
+---
+
+## 2. Scope
+
+### Version 1 (this spec)
+- One game mode, two teams.
+- Players are **not named**. The app counts players per team and tells the phone holder which player number describes next (§4.2).
+- Cards come only from card packs, drawn fully at random.
+
+### Later (not in v1, but the design must not block them)
+- Player names and end-of-game player statistics. (v1 already records which player number described each card, so this is mostly UI work.)
+- Custom words typed by players at the start.
+- Other game modes.
+
+---
+
+## 3. Setup
+
+| Setting | Options | Default |
+|---|---|---|
+| Card language | Any language with at least one pack | Last used, else UI language, else English |
+| Card packs | One or more packs of the chosen language | Last used **non-adult** packs, else all non-adult packs of that language |
+| Number of cards | 30 / 40 / 50 | Last used, else **40** |
+| Players in Team A | 2–8 | Last used, else 2 |
+| Players in Team B | 2–8 | Last used, else 2 |
+| Team names | Editable text, 1–16 characters | Last used, else "Team A" / "Team B" (from i18n) |
+| Turn duration | Not shown in setup; 30 s in config | 30 s |
+
+Rules:
+- **Players:** min 2 per team (4 total), max 8 per team (16 total). From 13 players up, show a soft hint: "Recommended up to 12 players". **Teams may be uneven** (e.g. 4 vs 3).
+- **Team names:** empty names fall back to the default; the two names can't be identical.
+- **Cards available:** if the selected packs (after removing duplicates) contain fewer cards than the chosen number, the larger options are unavailable and a message explains why. Start is unavailable if fewer than 30 cards are available or no pack is selected.
+- **Starting team:** chosen at random and announced on the first Ready screen ("Team B starts!").
+- **Drawing:** N cards drawn fully at random from the combined selected packs. No memory of previous games.
+
+### 3.1 Adult (+18) packs
+Some packs contain adult content. They're marked `"adult": true` in their file (TECHNICAL §6.2).
+- In setup, adult packs are listed in a separate, **collapsed** group "18+ packs", with an "18+" marker on each.
+- Opening the group asks: **"These packs contain adult content. Confirm that all players are 18 or older."** (Confirm / Cancel).
+- The confirmation is **never saved**. Every new setup starts with the group collapsed and no adult pack selected, so a later family game on the same phone never shows adult cards by surprise.
+- **Play again** at the end of a game (same group of players, straight away) keeps the same packs, including confirmed adult packs, without asking again.
+- While an adult pack is in play, the Ready screen shows a small "18+" marker.
+- Practice mode never uses adult packs.
+
+---
+
+## 4. Turn structure
+
+### 4.1 Rounds
+The same N cards are used in all three rounds. At the start of each round all cards go back into the deck and are **reshuffled**.
+
+| Round | Rule for the describer |
+|---|---|
+| 1 | **Free description:** any words except the card's words (or parts or translations of them) |
+| 2 | **One word only:** exactly one word per card |
+| 3 | **Mime only:** no words, no sounds |
+
+The round rule is shown on the Ready screen before every turn and in small text during the turn.
+
+### 4.2 Turn order
+- Teams alternate: A, B, A, B… The order **continues across rounds**: if Team A played the last turn of round 1, Team B plays the first turn of round 2.
+- Within a team, players describe in rotation: Player 1, 2, 3… then back to 1. Each team's rotation also continues across rounds, so everyone describes about equally often. With uneven teams, the smaller team's players simply describe more often.
+- The Ready screen shows **"Team A · Player 2 describes"**, the round rule, the cards left in the deck, the scores, and a big **Start** button.
+- Players decide among themselves who is "Player 1, 2, 3…" (e.g. seating order). The app only counts.
+
+### 4.3 During a turn
+1. Tap **Start** → short **3-2-1** countdown (the timer does not run yet), then the first card appears and the timer starts.
+2. Main controls: **swipe the card like in Tinder**, or tap the equivalent buttons below it (STYLE §5):
+   - **Swipe right / ✓ Guessed**: the card is marked as solved this turn and the next card appears.
+   - **Swipe left / ← Skip**: the card goes to the **back of the deck** and the next card appears. Unlimited skips; skipped cards come back once the deck has gone round. If only **one** card is left, Skip does nothing and a left swipe springs back.
+   - Every action plays its own sound, so the other players can follow what's happening without seeing the screen (STYLE §7).
+3. **No Undo.** A card marked Guessed by mistake stays guessed for the rest of the turn and can only be removed in the review (§5). A card skipped by mistake needs no fix: it comes back when the deck goes round.
+4. **No manual pause button.** The game pauses automatically only if the page goes to background or reloads (TECHNICAL §7.2).
+5. Last 5 seconds: tick sound and timer color change. At 0: time-up sound + vibration (where supported).
+6. The turn ends when **time runs out** or **the deck becomes empty**. When time runs out, the card on screen goes to the **back of the deck** unsolved, so the next team doesn't start on a card whose clues everyone just heard. A guess counts only if it was swiped or tapped before 0 (stated in the Tutorial).
+
+### 4.4 Rules not enforced by the app
+The app can't tell whether a describer broke a rule. The players judge, and they fix it in the review (§5).
+
+---
+
+## 5. Mistakes and corrections (key UX)
+
+Principle: **a point is a card.** A correction never "removes a point"; it **un-solves a card**, which goes back into the deck to be played again later in this round. The score is always computed from solved cards, never edited by hand.
+
+| Situation | How it's fixed |
+|---|---|
+| Card marked Guessed by accident (wrong swipe or tap) | Untick it in the **review**. It goes back to the deck but can't be played again in this turn: that is the small penalty for the mistake |
+| Card skipped by accident | Nothing to fix: it comes back when the deck goes round |
+| Describer broke the rule (said the word, spoke in round 3…) and the team guessed it | Untick the card in the **review** |
+
+There is **no Undo during the turn**. Keeping the turn screen to two actions makes it faster and avoids arguments while the clock runs.
+
+### 5.1 Review screen (`turnSummary` phase), after every turn
+- Lists every card solved in this turn, each with a ✓ toggle. Tap to untick → the card will return to the deck. Tap again to re-tick.
+- Shows the live total for the turn ("Team A: +7").
+- **Confirm** button. Points are only added to the score on Confirm; until then nothing is final.
+- Also shown when the turn had zero guessed cards (with a "No cards guessed" message), so the flow is always the same.
+- Both teams look at the phone together, so the opposing team can check.
+
+### 5.2 Consequences for the logic
+- The end-of-round check ("deck empty?") happens **after** Confirm, not when the last card is swiped. Unticking a card in the review can reopen a round that looked finished; the other team then plays it on.
+- Unticked cards are put back into the deck and the deck is **reshuffled**, so they don't come back in a predictable order.
+- Every action in a turn is stored in a turn log (`[{cardId, action: 'guessed' | 'skipped', at, team, playerNumber}]`). The review reads it; future statistics use it.
+- The review is the only place where a turn's result can change.
+
+---
+
+## 6. End of a round
+
+### 6.1 Normal end
+When the deck is empty after Confirm → **Round end** screen: points of each team in this round, total so far, and the rule of the next round. Then → Ready screen for the next turn.
+
+### 6.2 Time left when the deck runs out
+If the deck becomes empty **before** time runs out (e.g. with 12 s left), the turn ends and the **remaining time is lost**. There is no carry-over.
+- The next round starts like any next turn: the **other team** plays, with its next player and a full 30 s.
+- Example, Team A with 3 players: … A·P2 empties the deck of round 1 → **round 2 starts with Team B** → then A·P3 → …
+
+---
+
+## 7. End of the game
+After round 3's last Confirm → **Game end** screen:
+- Winner, or "Draw!" if the totals are equal (no tie-break).
+- Table: points per team per round + total.
+- Buttons: **Play again** (starts a new game immediately with the same teams and settings, a new random draw and a new random starting team) and **Home**.
+- The saved game is deleted.
+
+**Ending early:** "End game" in the menu asks for confirmation, deletes the saved game and returns to Home (no results shown). "Home" in the menu (or the Back button) leaves the game **saved**, so it can be continued from Home.
+
+---
+
+## 8. Practice mode (try the controls)
+
+A free sandbox where every player can learn to swipe before playing. The phone is passed around and each person tries as long as they like.
+
+- **Where:** the Tutorial ("Try the controls" button), Setup, and the menu (☰) on the Ready screen, so a player who joins late can practise without leaving the game.
+- **What:** the real Play screen with the real card stack, swipe, buttons, sounds and vibration, plus:
+  - a short animated hint on the first card (a hand dragging the card right → "Guessed", left → "Skip"),
+  - live counters "Guessed 4 · Skipped 2" and a **Reset** button,
+  - a big **Done** button.
+- **No limits:** no timer, no score, no rounds. Cards loop forever.
+- **Cards:** from the non-adult packs of the current card language (else of the UI language, else English). When opened during a game, the cards of the current game's deck are **excluded**, so practising never reveals upcoming cards.
+- **No effect on the game:** practice never reads or writes the saved game. Closing practice returns to exactly the screen it was opened from.
+- **First launch:** the first time the app is opened, Home suggests "New here? Start with the Tutorial" (shown once, remembered in settings).
+
+---
+
+## 9. Screens and flow
+
+```mermaid
+flowchart TD
+    Home -->|Continue game, only if a saved game exists| Ready
+    Home -->|New game| Setup
+    Home --> Tutorial["Tutorial (overlay)"]
+    Home --> Settings["Settings (overlay)"]
+    Tutorial --> Practice["Practice (overlay)"]
+    Setup --> Practice
+    Setup --> Ready
+    Ready --> Play
+    Play <-->|automatic, on background/reload only| Paused
+    Play --> Review
+    Review --> Check{deck empty?}
+    Check -->|no| Ready
+    Check -->|yes, rounds 1-2| RoundEnd[Round end]
+    RoundEnd --> Ready
+    Check -->|yes, after round 3| GameEnd[Game end]
+    GameEnd -->|Play again| Ready
+    GameEnd -->|Home| Home
+```
+
+**Exit:** the web app has **no Exit button**. A browser tab or installed PWA can't close itself, and the player simply closes the tab or app (the saved game stays). An Exit button only makes sense in a future native build (TECHNICAL §11).
+
+| Screen | Phase | Content |
+|---|---|---|
+| Home | (app screen) | Logo, **Continue game** (main button, only if a saved game exists), **New game**, **Tutorial**, **Settings**. If a saved game was deleted because the app was updated, a one-time note says so (TECHNICAL §7.1) |
+| Tutorial | (overlay) | The short rules: teams and turns, the three round rules, swipe directions, "a guess counts only before 0", how the review works. At the bottom a **Try the controls** button opens Practice (§8) |
+| Practice | (overlay) | §8 |
+| Settings | (overlay) | UI language, Sound on/off |
+| Setup | (app screen) | Everything the players choose for a new game (§3): card language, card packs, number of cards, players per team, team names. Plus Try the controls and Start |
+| Ready | `turnReady` | Team, player number, round rule, cards left, scores, "18+" marker if relevant, Start |
+| Play | `turnPlay` | 3-2-1 countdown, then swipeable card stack, timer, round rule, Skip / Guessed buttons |
+| Paused | `turnPaused` | Card hidden, remaining time, Continue (TECHNICAL §7.2) |
+| Review | `turnSummary` | §5.1 |
+| Round end | `roundEnd` | §6.1 |
+| Game end | `gameEnd` | §7 |
+
+**Menu (☰)**, available on every in-game screen **except Play**: Tutorial, Try the controls, Sound on/off, Home (game stays saved), End game (with confirmation). It's hidden during Play so nobody opens it by mistake.
+
+---
+
+## 10. Scoring
+
+- 1 point per card solved and confirmed in the review.
+- Score is stored **per team per round**, computed from the confirmed turn logs.
+- No penalties for skips or mistakes; mistakes are fixed by un-solving the card (§5).
+
+---
+
+## 11. Decisions log
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | Teams | Always 2; 2–8 players each (4–16 total, 12 recommended); uneven allowed |
+| 2 | Player names | Not in v1; anonymous player numbers with rotation. Names + statistics later |
+| 3 | Rounds | Free description → one word → mime; same deck, reshuffled each round |
+| 4 | Turn length | 30 s in all rounds |
+| 5 | Cards per game | 30 / 40 / 50, default 40, only from packs, fully random |
+| 6 | Controls | Swipe right = Guessed, swipe left = Skip, equivalent buttons, a sound for every action |
+| 7 | Skips | Unlimited, skipped cards loop back; no effect when one card is left |
+| 8 | Mistakes | No Undo. The review after every turn is the only correction; an unticked card can't be replayed in the same turn. Points count on Confirm |
+| 9 | Pause | No manual pause; only the automatic pause on background/reload |
+| 10 | Leftover time | Lost when the deck runs out; no carry-over. The next round starts with the other team, as after any turn |
+| 11 | Tie | Declared a draw |
+| 12 | Practice mode | Unlimited sandbox with the real controls; never touches the saved game; never shows the current game's cards |
+| 13 | Adult packs | Marked in the pack file, hidden and never pre-selected, confirmation every new setup; kept on Play again (§3.1) |
+| 14 | Ending | "End game" deletes the game; "Home"/Back keeps it saved for Continue |

@@ -1,0 +1,16 @@
+// Root TypeScript config: only points to the three real configs
+// (app code in the browser, config files in Node, tests in Vitest).
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./tsconfig.node.json"
+    },
+    {
+      "path": "./tsconfig.app.json"
+    },
+    {
+      "path": "./tsconfig.vitest.json"
+    }
+  ]
+}

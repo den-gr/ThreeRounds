@@ -1,0 +1,17 @@
+# Basic editor settings shared by every editor: UTF-8, 2-space indent, LF line endings.
+root = true
+
+[*]
+charset = utf-8
+indent_size = 2
+indent_style = space
+insert_final_newline = true
+trim_trailing_whitespace = true
+end_of_line = lf
+
+[*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,vue,css}]
+max_line_length = 100
+
+# Markdown uses two trailing spaces as a line break, so keep them.
+[*.md]
+trim_trailing_whitespace = false

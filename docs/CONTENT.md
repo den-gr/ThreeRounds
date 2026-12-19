@@ -1,0 +1,70 @@
+# Three Rounds — Adding Card Packs and Languages
+
+> For anyone adding content. No coding needed for card packs.
+> Technical details: `docs/TECHNICAL.md` §6.
+
+---
+
+## 1. Add a card pack
+
+1. Create a file in `src/packs/<language>/`, named in kebab-case, e.g. `src/packs/en/famous-people.json`.
+2. Use this template:
+
+```json
+{
+  "id": "en-famous-people",
+  "language": "en",
+  "name": "Famous people",
+  "description": "Real people everyone has heard of",
+  "version": 1,
+  "adult": false,
+  "cards": [
+    { "id": "001", "text": "Albert Einstein" },
+    { "id": "002", "text": "Cleopatra" }
+  ]
+}
+```
+
+3. Run `npm run test`. If something is wrong, the test says which file and which card.
+4. Commit with a message like `content: add en/famous-people pack`.
+
+The app finds the new pack automatically. Nothing else to change.
+
+### Rules
+| Field | Rule |
+|---|---|
+| `id` | `<language>-<file name>`, unique across all packs |
+| `language` | Same as the folder name (`en`, `it`…) |
+| `name`, `description` | Written in the pack's language; name max ~24 characters |
+| `version` | Start at 1; add 1 whenever cards change |
+| `adult` | `true` only for +18 content. Adult packs are hidden by default and need an age confirmation |
+| `cards[].id` | Unique inside the pack: `"001"`, `"002"`… Never reuse an id for a different card |
+| `cards[].text` | 1–40 characters, no spaces at the start or end, no duplicates in the pack |
+| Size | At least **60 cards** per pack |
+
+### Writing good cards
+- **Original lists only.** Never copy cards from the commercial game or other published games.
+- **Well known** to most players in the pack's language: famous people, characters, films, places, objects, animals, brands.
+- **Mimeable:** round 3 is mime, so every card should be actable somehow.
+- **Unambiguous:** one clear answer ("Paris", not "A capital city").
+- **Mix of difficulty:** about half easy, a third medium, the rest hard.
+- **Short:** most cards 1–3 words.
+
+---
+
+## 2. Add a card language
+
+1. Create the folder `src/packs/<language-code>/` (e.g. `it` for Italian).
+2. Add at least one pack (better two, so players can choose).
+3. Check that the font covers the language's letters (STYLE.md §3). Italian, Spanish, French and German are fine; Greek or Cyrillic need a fallback font.
+
+The language appears in setup automatically.
+
+---
+
+## 3. Add a UI language
+
+1. Copy `src/i18n/locales/en.ts` to `src/i18n/locales/<code>.ts` and translate every value (never the keys).
+2. Add the code to `src/config/locales.config.ts`.
+3. Run `npm run test` and `npm run build`. A missing text is reported as an error.
+4. Check the screens on a phone: some languages are longer than English and may need shorter wording.

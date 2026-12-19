@@ -1,0 +1,521 @@
+# Three Rounds — Technical Specification
+
+> Status: **v1.0 — ready for implementation**.
+> Audience: the developer (human) and Claude Code. This file is the source of truth for *how* the app is built.
+> Companion docs: `docs/GAMEPLAY.md` (what the game does), `docs/STYLE.md` (how it looks, moves and sounds), `docs/ARCHITECTURE.md` (living map of the files), `docs/CONTENT.md` (adding packs and languages).
+> If two docs disagree, stop and ask; then fix the doc that is wrong in the same change.
+
+---
+
+## 1. Project summary
+
+| Item | Decision |
+|---|---|
+| Name | **Three Rounds** (an original party game inspired by the "guess the word in three rounds" format) |
+| Type | Static single-page web app (SPA), pass-and-play on **one device** |
+| Primary target | Mobile phone browsers (iOS Safari, Android Chrome), portrait orientation |
+| Secondary target | Desktop browsers (must work, not optimized) |
+| Hosting | GitHub Pages (free), **public** repository |
+| Backend | **None.** No server, no accounts, no analytics, no ads, no monetization |
+| Persistence | Browser `localStorage` only |
+| Installable | Yes: **PWA**, works offline once loaded (§8.1) |
+| Languages | English first; UI languages and card packs are **modular** and added as plain files (§6) |
+| Future | Possible wrap as a native app (Capacitor), see §11 |
+
+### Legal note
+"Time's Up!" is a registered trademark of its publisher. To stay safe:
+- Never use the name "Time's Up", its logo, its card art or its **card word lists** in the code, the repo name, or the README.
+- All card packs in this repo are written by us or taken from public-domain / freely-licensed sources.
+- Game *mechanics* are not copyrightable; names, art and card texts are.
+- The repo is public and licensed under **AGPL-3.0** (`LICENSE`): anyone may use and change the code, but whoever hosts a modified version must publish its source under the same licence. Card packs are covered by the same licence.
+
+---
+
+## 2. Tech stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Language | **TypeScript** (strict mode) | Catches errors early; Claude Code writes better TS than loose JS |
+| UI framework | **Vue 3** with `<script setup>` + Composition API | Simple, small, good docs |
+| Build tool | **Vite** | Official Vue tooling. See §2.1 |
+| State | **Pinia** | Official Vue store; easy to persist |
+| Routing | **None (no vue-router)** | See §5. The current screen is derived from the game state |
+| i18n | **Small custom typed helper** (no library) | ~40 lines, fully typed keys; see §6.1 |
+| PWA | **vite-plugin-pwa** | Manifest + offline cache with almost no code |
+| Tests | **Vitest** | Same config as Vite; used for game logic and content validation |
+| Lint / format | **ESLint** + **Prettier** | Consistent code, auto-fixed on save in VS Code |
+| Package manager | **npm** | Ships with Node, nothing extra to learn |
+| Node.js | Current LTS release | Pin it in `.nvmrc` |
+| Font | **`@fontsource/patrick-hand`** (+ `@fontsource/nunito` only if the card readability test fails, STYLE §3) | Self-hosted, works offline |
+| Icons | **`@tabler/icons-vue`** | Per-icon imports, small bundle |
+| Gestures | **Custom `useSwipeCard` composable** with Pointer Events | ~80 lines, full control of thresholds; no gesture library |
+| Sounds | **Web Audio API**, generated in code | No audio files or licences (STYLE §7) |
+
+Deliberately **not** used (keep it simple): vue-router, vue-i18n, Nuxt, UI component libraries, Tailwind or other CSS frameworks, gesture libraries, animation libraries, any backend/BaaS (Firebase, Supabase…).
+
+### 2.1 What Vite is (short primer)
+
+You don't "use" Vite much directly; it works in the background:
+
+- **`npm run dev`** → starts a local server (e.g. `http://localhost:5173`). Every time you save a file the browser updates instantly (hot reload). To test on your phone, run `npm run dev -- --host` and open the shown network URL on a phone on the same Wi-Fi.
+- **`npm run build`** → type-checks and compiles everything into a `dist/` folder of plain HTML/CSS/JS. **That folder is what GitHub Pages serves.**
+- **`npm run preview`** → serves the built `dist/` locally, to check the production build (and the PWA/offline behaviour, which is off in dev) before deploying.
+- The only Vite file you'll touch is `vite.config.ts` (to set `base`, see §10, and the PWA plugin options).
+
+Project is scaffolded once with the official generator:
+```bash
+npm create vue@latest three-rounds
+# answer: TypeScript ✔, Pinia ✔, Vitest ✔, ESLint ✔, Prettier ✔
+#         Router ✘, JSX ✘, End-to-End ✘
+# (non-interactive: npm create vue@latest -- --ts --pinia --vitest --eslint --prettier --bare three-rounds)
+# Then removed from the generated project, to match this spec:
+#   - Oxlint (the generator always adds it): one linter is enough, ESLint
+#   - jsdom and @vue/test-utils: tests cover pure logic only (§9), they run in plain Node
+# Kept from the generator: vite-plugin-vue-devtools (dev only, never in the build)
+npm install -D vite-plugin-pwa
+npm install @fontsource/patrick-hand @tabler/icons-vue
+```
+
+---
+
+## 3. Core architecture principle
+
+**Game logic is plain TypeScript, independent of Vue.**
+
+```
+ ┌───────────────┐   calls    ┌──────────────┐   uses   ┌───────────────────┐
+ │  Vue screens  │ ─────────▶ │ Pinia stores │ ───────▶ │  core/ (pure TS)  │
+ │ & components  │ ◀───────── │ game,settings│          │  rules, deck,     │
+ └───────────────┘  reactive  └──────┬───────┘          │  scoring, timer   │
+                                     │                  └───────────────────┘
+                                     ▼
+                              ┌──────────────┐
+                              │ services/    │  storage, packs, wake lock, sound, vibration
+                              └──────────────┘
+```
+
+Rules:
+1. `src/core/` **never imports Vue, Pinia or browser APIs.** Pure functions: state in → new state out. Time is passed in as a number (`now`), never read inside `core/`. This makes it unit-testable and reusable in a future native app.
+2. The **Pinia stores** are the only place that holds and changes state. Components never mutate state directly; they call store actions.
+3. **Components are "dumb"**: they display data and emit user intents (`guessed`, `skipped`, `startTurn`).
+4. Browser APIs (localStorage, Wake Lock, Audio, Vibration, History) are wrapped in `src/services/` so they can be swapped (e.g. Capacitor plugins) without touching the rest.
+5. **Content is data, not code**: card packs are JSON files, UI texts are dictionaries. Adding a language or a pack never requires changing logic.
+
+---
+
+## 4. Folder structure
+
+```
+three-rounds/
+├── .github/
+│   └── workflows/
+│       └── deploy.yml            # Lint, test, build and deploy to GitHub Pages on push to main
+├── .vscode/
+│   ├── extensions.json           # Recommended extensions (Vue - Official, ESLint, Prettier)
+│   └── settings.json             # Format on save
+├── docs/
+│   ├── TECHNICAL.md              # This file
+│   ├── GAMEPLAY.md               # Game rules and flow
+│   ├── STYLE.md                  # Visual design, motion, sound
+│   ├── ARCHITECTURE.md           # Living map of every file and what it does (see §12)
+│   └── CONTENT.md                # How to add a language or a card pack (see §6.4)
+├── public/                       # Copied as-is to dist/
+│   ├── logo-full.svg             # Logo masters (STYLE §9)
+│   ├── logo-simple.svg
+│   ├── logo-mini.svg             # Also used as favicon
+│   └── icons/                    # PNG exports: 192, 512, maskable-512, apple-touch-180, favicon-32
+├── src/
+│   ├── main.ts                   # App entry point: creates Vue app, installs Pinia, loads fonts/styles, mounts
+│   ├── App.vue                   # Root: shows the screen for the current phase + overlays
+│   ├── config/                   # ALL constants and tunable values (no magic numbers elsewhere)
+│   │   ├── game.config.ts        # Turn duration, rounds, players/teams limits, card counts, countdown…
+│   │   ├── storage.config.ts     # localStorage keys
+│   │   ├── locales.config.ts     # Supported UI languages, default language
+│   │   ├── swipe.config.ts       # Swipe distance/speed thresholds, animation timings
+│   │   └── sounds.config.ts      # Definitions of the generated sounds (notes, lengths, volume) and vibration patterns
+│   ├── packs/                    # Card packs: content only, no logic (see §6.2)
+│   │   └── en/
+│   │       ├── movies.json
+│   │       └── famous-people.json
+│   ├── i18n/                     # UI texts: every user-visible string lives here (see §6.1)
+│   │   ├── index.ts              # t() helper, current locale, fallback to English
+│   │   └── locales/
+│   │       └── en.ts             # Source dictionary; other locales must match its keys
+│   ├── core/                     # Pure TypeScript game engine (no Vue!)
+│   │   ├── types.ts              # GameState, Team, Card, CardPack, Phase, TurnLogEntry… type definitions
+│   │   ├── deck.ts               # Build deck from packs (dedupe, draw N), shuffle, next card, skip to back
+│   │   ├── engine.ts             # State transitions (see §5.1)
+│   │   ├── scoring.ts            # Scores per team per round from confirmed turn logs
+│   │   ├── rotation.ts           # Which team and player number plays next
+│   │   └── random.ts             # Shuffle helper (Fisher–Yates), injectable random for tests
+│   ├── stores/
+│   │   ├── game.store.ts         # Pinia store: holds GameState, wraps core/, auto-saves
+│   │   └── settings.store.ts     # UI language, last card language/packs, sound on/off, first-launch flags
+│   ├── services/
+│   │   ├── storage.service.ts    # load/save/clear with versioning and error handling
+│   │   ├── packs.service.ts      # Discover, validate and load card packs
+│   │   ├── wakeLock.service.ts   # Keep screen on during a turn
+│   │   ├── feedback.service.ts   # Sounds (generated with Web Audio API) and vibration
+│   │   └── backGuard.service.ts  # Intercepts the browser/Android back button during a game (§5.2)
+│   ├── composables/              # Reusable Vue logic
+│   │   ├── useCountdown.ts       # Reactive countdown based on timestamps
+│   │   └── useSwipeCard.ts       # Pointer-event drag, thresholds, commit/spring-back, keyboard arrows
+│   ├── screens/                  # One component per game phase (full screen)
+│   │   ├── HomeScreen.vue
+│   │   ├── SetupScreen.vue
+│   │   ├── TurnReadyScreen.vue
+│   │   ├── TurnPlayScreen.vue
+│   │   ├── TurnPausedScreen.vue
+│   │   ├── TurnSummaryScreen.vue # The review (GAMEPLAY §5.1)
+│   │   ├── RoundEndScreen.vue
+│   │   └── GameEndScreen.vue
+│   ├── overlays/                 # Shown on top of any screen; never change the game phase
+│   │   ├── PracticeOverlay.vue   # Practice mode: reuses the Play components, never touches game state
+│   │   ├── TutorialOverlay.vue   # Short rules + "Try the controls" button
+│   │   ├── SettingsOverlay.vue
+│   │   ├── GameMenu.vue          # ☰ menu (outside Play)
+│   │   └── ConfirmDialog.vue     # Reusable "Are you sure?" dialog (end game, 18+, new game…)
+│   ├── components/               # Small reusable UI pieces
+│   │   ├── CardStack.vue         # Pile + swipeable top card + stamps
+│   │   ├── FitText.vue           # Card word auto-fit (STYLE §3)
+│   │   ├── TimerRing.vue
+│   │   ├── TeamPill.vue
+│   │   ├── RoundBadge.vue
+│   │   ├── ActionButtons.vue     # Skip / Guessed round buttons
+│   │   ├── ScoreBoard.vue
+│   │   └── BaseButton.vue
+│   ├── assets/
+│   │   └── backgrounds/
+│   │       └── floating-cards.svg  # Default background pattern (STYLE §4.1)
+│   └── styles/
+│       ├── tokens.css            # Design tokens: colors, spacing, fonts, durations as CSS variables
+│       └── base.css              # Reset + global rules (background, safe areas, touch settings)
+├── tests/
+│   ├── core/                     # Vitest unit tests mirroring src/core/
+│   ├── packs.test.ts             # Validates every card pack file (schema, duplicates, adult flag)
+│   └── i18n.test.ts              # Checks every locale has all keys of en.ts
+├── .editorconfig
+├── .gitattributes                # LF line endings for every text file
+├── .gitignore
+├── .nvmrc
+├── .prettierignore               # Markdown docs are not reformatted
+├── .prettierrc.json
+├── CLAUDE.md                     # Instructions for Claude Code (imports the docs)
+├── LICENSE
+├── env.d.ts                      # Vite types for TypeScript
+├── eslint.config.ts
+├── index.html                    # HTML shell; Vite injects the app here
+├── package.json
+├── README.md
+├── tsconfig.json (+ tsconfig.app.json, tsconfig.node.json, tsconfig.vitest.json)
+├── vite.config.ts
+└── vitest.config.ts              # Tests run in Node, from tests/
+```
+
+Files may be added when needed (e.g. a new component), but **every addition is recorded in `docs/ARCHITECTURE.md`** in the same change.
+
+---
+
+## 5. Navigation: a state machine, not a router
+
+The game has a fixed flow, so there are no URLs/pages. The store holds the current screen:
+- `home` and `setup` are **app screens** outside any game. They're never saved.
+- From `turnReady` on, the screen is the saved game's **phase** (`GameState.phase`). A game is created when Setup's Start is pressed.
+
+```mermaid
+stateDiagram-v2
+    [*] --> home
+    home --> setup: New game
+    home --> turnReady: Continue game (restores the saved phase)
+    setup --> turnReady: Start, createGame
+    turnReady --> turnPlay: startTurn (3-2-1, then the timer)
+    turnPlay --> turnPaused: pauseTurn (background or reload)
+    turnPaused --> turnPlay: resumeTurn
+    turnPlay --> turnReady: pauseTurn during the 3-2-1
+    turnPlay --> turnSummary: timeUp, or the last card guessed
+    turnSummary --> turnReady: confirmReview, cards left
+    turnSummary --> roundEnd: confirmReview, deck empty (rounds 1-2)
+    turnSummary --> gameEnd: confirmReview, deck empty (round 3)
+    roundEnd --> turnReady: startNextRound
+    gameEnd --> turnReady: Play again (new game)
+    gameEnd --> home: Home
+```
+
+- `App.vue` renders the screen for the current app screen or game phase.
+- **Overlays** (Practice, Tutorial, Settings, Menu, dialogs) are local UI state in `App.vue`, **not phases**. They are never saved and never change the game.
+- The 3-2-1 countdown is a sub-state of `turnPlay` (`turn.countdownEndsAt`). The turn timer starts only when it ends.
+
+**Why:** after a reload, restoring the saved state automatically restores the right screen. No URL syncing, no GitHub Pages 404 issues on refresh.
+
+### 5.1 Engine transitions (`core/engine.ts`)
+`createGame(settings, pool, rng)` · `startTurn(state, now)` · `guess(state, now)` · `skip(state, now)` · `timeUp(state, now)` · `pauseTurn(state, now)` · `resumeTurn(state, now)` · `toggleReviewCard(state, cardId)` · `confirmReview(state, rng)` · `startNextRound(state, rng)`.
+- Every function returns a **new** state and never throws for a normal user action. An action that isn't allowed in the current phase, or at the current time (a swipe during the 3-2-1 or after 0), returns the state unchanged.
+- `now` is the current time in ms; `rng` is a random source (a function returning a number from 0 up to 1). The store passes `Date.now()` and `Math.random`; tests pass fixed times and a seeded random source.
+- Randomness is used in three places:
+  - `createGame` draws `settings.cardCount` random cards from the pool (the de-duplicated cards of the selected packs) and picks the starting team.
+  - `confirmReview` reshuffles the deck when unticked cards return to it.
+  - `startNextRound` reshuffles all cards.
+- The game rules (turn duration, countdown, number of rounds) come from `game.config.ts` in `settings.rules` and are saved inside `GameState`, so a saved game keeps the rules it started with.
+- Ending a game early (menu → End game) isn't an engine transition. The store deletes the saved game and goes Home (GAMEPLAY §7).
+
+### 5.2 Back button
+On a phone, the system Back gesture/button would leave the site. Outside Home, `backGuard.service` pushes one history entry and listens to `popstate`:
+- **During a game** (any game phase): Back opens the "Leave game?" dialog instead (Leave → Home, the game stays saved; Stay → nothing).
+- **On Setup**: Back returns to Home (there is no game to leave yet).
+- **On Home**: Back behaves normally.
+
+---
+
+## 6. Languages and card packs (modular content)
+
+Two independent things:
+
+| | UI language | Card language |
+|---|---|---|
+| What | Buttons, labels, rules text | The words players guess |
+| Where | `src/i18n/locales/<lang>.ts` | `src/packs/<lang>/*.json` |
+| Chosen | Settings (defaults to the phone's language if supported, else English) | Game setup (defaults to the UI language if packs exist for it, else English) |
+
+They are independent on purpose: e.g. Italian players may want English UI with Italian cards, or practice English with English cards.
+
+### 6.1 UI translations
+- `en.ts` is the **source of truth**: a nested object of keys → strings. Its type defines all valid keys, so `t('setup.addTeam')` is autocompleted and a typo is a compile error.
+- Other locales are typed as `Translation = typeof en`, so a missing key is a compile error too (and `i18n.test.ts` double-checks).
+- Simple placeholders: `t('turn.points', { count: 3 })` → `"3 points"`. Plural forms handled with a `{one, other}` object only where needed.
+- Missing key at runtime → falls back to English, never shows a blank.
+- Supported UI languages are listed in `src/config/locales.config.ts`. Launch: `en` only.
+
+### 6.2 Card pack format
+One JSON file = one pack. Example `src/packs/en/movies.json`:
+
+```json
+{
+  "id": "en-movies",
+  "language": "en",
+  "name": "Movies",
+  "description": "Famous films from every decade",
+  "version": 1,
+  "adult": false,
+  "cards": [
+    { "id": "001", "text": "The Lion King" },
+    { "id": "002", "text": "Jurassic Park" }
+  ]
+}
+```
+
+- `id`: unique across all packs, `<language>-<slug>`. Card `id`s are unique inside a pack; the full card key is `<packId>/<cardId>`.
+- `cards` are objects (not plain strings) so optional fields can be added later without breaking old packs (e.g. `difficulty`, `hint`, `category`).
+- The pack `name` and `description` are written in the pack's own language.
+- `adult`: optional, default `false`. `true` marks +18 content. Adult packs are never pre-selected, never restored from "last used" settings, never used in Practice, and need the 18+ confirmation in setup (GAMEPLAY §3.1).
+- Card text: 1–40 characters, no leading/trailing spaces. Recommended pack size: **at least 60 cards**, so a 50-card game from one pack still has variety.
+
+### 6.3 How packs are loaded
+- `packs.service.ts` uses Vite's `import.meta.glob('/src/packs/*/*.json')`: **every JSON dropped into a language folder is discovered automatically**. No registry file to update.
+- Pack metadata (name, count, adult) is needed for setup, so a small eager glob reads metadata and a lazy glob loads card lists only for the selected packs. The PWA still caches every pack for offline play.
+- Each pack is validated when loaded (required fields, card text length, no duplicate cards, `adult` is boolean if present). Invalid packs are skipped with a console warning in production; `packs.test.ts` makes them fail the build first.
+- When a game starts, the **actual drawn card texts are copied into the game state**. A saved game therefore resumes correctly even if a pack is later edited or removed.
+- In setup, the player picks one card language, then one or more packs from that language. Duplicate texts across selected packs are de-duplicated (case- and accent-insensitive).
+
+### 6.4 Adding content (documented in `docs/CONTENT.md`)
+- **New card pack:** add a JSON file to `src/packs/<lang>/`. Run `npm run test`. Done.
+- **New card language:** create `src/packs/<lang>/` with at least one pack. Done.
+- **New UI language:** add `src/i18n/locales/<lang>.ts` and add the code to `locales.config.ts`.
+- Check that the font covers the language's letters (STYLE §3).
+
+---
+
+## 7. State persistence & resume
+
+**Goal:** if the page reloads, the browser is closed, or the phone kills the tab, the players can reopen the site and continue exactly where they were.
+
+### 7.1 How
+- Two separate saved items (keys in `storage.config.ts`):
+  - **game**: the whole `GameState`; deleted when a game ends or is ended from the menu.
+  - **settings**: UI language, last card language and last **non-adult** packs, number of cards, team sizes and names, sound on/off, "first launch hint seen", "practice hint seen"; kept forever. The 18+ confirmation is **never** saved.
+- `GameState` is a plain serializable object (no classes, no functions, no `Date` objects; times as numbers in ms).
+- The game store saves on **every state change** (Pinia `$subscribe`) and also on `visibilitychange → hidden` / `pagehide` (the last reliable moment on mobile).
+- On app start the app always opens on **Home**. If a valid saved game exists, Home shows **Continue game** as the main button; Continue restores the saved phase. **New game** with a saved game asks "Discard the current game?" first.
+- Missing, corrupted, or incompatible saved data → treated as "no saved game", never a crash.
+- **App version check:**
+  - Every build has a semantic version (§10).
+  - The saved game stores the version of the build that wrote it.
+  - On start, if that version is **different** from the running build (any difference, even a patch), the saved game is deleted. Home then shows a one-time note: "Your saved game was made with a different version of Three Rounds and can't be continued."
+  - There are no migrations: an old save is never converted.
+- **Settings survive updates:** each saved setting is checked on load, and a missing or invalid one falls back to its default.
+
+### 7.2 Timer during reload or background
+- The timer is stored as timestamps (`turn.endsAt`), never as a counter that decrements, because phones pause JavaScript in background tabs.
+- If the page goes to background (screen lock, app switch) or reloads **during an active turn**, the turn moves to `turnPaused` and the **remaining time is saved**. On return, the Paused screen shows **Continue**; a new `turn.endsAt` is calculated from the saved remaining time. If no time was left, the turn ends as if time ran out.
+- If it happens **during the 3-2-1 countdown**, the turn hasn't started: the game goes back to `turnReady`.
+- The current card stays hidden while paused, so nobody gets a free look.
+
+### 7.3 Known limits (accepted)
+- State is per browser, per device. No sync between phones.
+- Private/incognito mode may lose data when closed.
+- iOS Safari may delete site data after ~7 days of not visiting the site. Irrelevant for a game in progress.
+- Saved data in a home-screen PWA on iOS is separate from the same site opened in Safari (a game started in one doesn't appear in the other).
+- Installing an app update loses an unfinished saved game (§7.1). A running game is never interrupted, because the update is only offered on Home (§8.1).
+
+---
+
+## 8. Mobile requirements
+
+- Mobile-first layout, portrait. Minimum tap target 48×48 px; the swipeable card is the main control (STYLE §5).
+- Use `100dvh` (not `100vh`) and safe-area insets (`env(safe-area-inset-*)`) for notched phones.
+- Disable accidental zoom / text selection on game controls; prevent pull-to-refresh and page scroll during a turn (`overscroll-behavior: none`, `touch-action: none` on the card).
+- **Screen Wake Lock API** during a turn so the screen doesn't dim. Re-acquire it after the tab becomes visible again. Fail silently if unsupported.
+- Vibration per action where supported (Android, STYLE §7). iOS has no vibration API → sound only.
+- Audio must be "unlocked" by a user tap before it can play on iOS (handled in `feedback.service.ts`).
+
+### 8.1 PWA (installable + offline)
+- `vite-plugin-pwa` generates the manifest and a service worker.
+- Manifest: name "Three Rounds", short name "3 Rounds", `display: standalone`, `orientation: portrait`, `theme_color` and `background_color` = `--color-paper` (`#F6EEF0`), icons from `public/icons/` (192 simplified, 512 full, maskable 512, Apple touch 180).
+- Precache everything (app, all card packs, font files, background SVG, logos), so after the first visit the game works with no connection.
+- Update strategy: `registerType: 'prompt'`. When a new version is deployed, show a small "Update available" banner on Home only. Never auto-reload, because that would interrupt a game.
+- PWA features are off in `npm run dev`; test them with `npm run build && npm run preview`.
+
+---
+
+## 9. Coding standards
+
+### General
+- **TypeScript strict**. No `any` (use `unknown` + narrowing if needed).
+- **No magic values**: every number, duration, limit, key or tunable lives in `src/config/`. Every user-visible text lives in `src/i18n/`. Every card text lives in `src/packs/`. Every color, size and duration used in CSS lives in `src/styles/tokens.css`.
+- **DRY**: repeated UI → a component in `components/`; repeated Vue logic → a composable; repeated logic → a function in `core/`. Practice mode reuses the Play components, it doesn't copy them.
+- Small files: one component / one responsibility per file. If a file passes ~200 lines, split it.
+- Prefer pure functions and immutable updates in `core/`.
+- No new dependency without a reason written in the commit message. Keep the bundle small.
+
+### Naming
+| Thing | Convention | Example |
+|---|---|---|
+| Vue components | PascalCase, multi-word | `TurnPlayScreen.vue`, `CardStack.vue` |
+| TS files | camelCase + role suffix | `game.store.ts`, `storage.service.ts` |
+| Composables | `useXxx` | `useCountdown.ts` |
+| Constants | UPPER_SNAKE_CASE | `TURN_DURATION_MS` |
+| Types/interfaces | PascalCase | `GameState`, `CardPack` |
+| CSS variables | kebab-case with prefix | `--color-ink`, `--space-md` |
+| Pack files | kebab-case | `famous-people.json` |
+| i18n keys | dot-separated, grouped by screen | `setup.addTeam`, `turn.skip` |
+
+### Vue specifics
+- Always `<script setup lang="ts">`.
+- Props and emits typed with `defineProps<…>()` / `defineEmits<…>()`.
+- Styles in components use `<style scoped>` and only reference CSS variables from `tokens.css` (no hard-coded colors or sizes).
+- No hard-coded text in templates: always `t('…')`.
+
+### Testing
+- Every function in `src/core/` has unit tests in `tests/core/`. Required cases include: skip loop and last-card rule, review untick returning cards, round end only after Confirm (incl. the reopened-round case), time left lost when the deck runs out, rotation with uneven teams and across rounds, pause/resume time maths, scoring.
+- All card packs and all locales are validated by tests.
+- UI components are not unit-tested; they are tested manually with the checklist in §14.2.
+- `npm run test` must pass before a deploy (enforced by the workflow).
+
+### Git
+- Branch `main` = deployed version. Work on short feature branches, merge when done.
+- Commit messages in [Conventional Commits](https://www.conventionalcommits.org) style: `feat: add skip button`, `fix: timer resume after reload`, `content: add en/sports pack`, `docs: update architecture`.
+- `.gitignore` covers: `node_modules/`, `dist/`, `dev-dist/`, `coverage/`, `.env*`, `*.log`, `.DS_Store`, `Thumbs.db`, `.vscode/*` except `.vscode/extensions.json` and `.vscode/settings.json`, `.idea/`, `.claude/settings.local.json`.
+
+---
+
+## 10. Build & deployment
+
+- Hosting: GitHub Pages from a **public** repo, deployed by **GitHub Actions** (`.github/workflows/deploy.yml`): on push to `main` → `npm ci` → `npm run lint` → `npm run test` → `npm run build` → publish `dist/` with the official Pages actions.
+- In repo settings: *Pages → Source → GitHub Actions*.
+- `vite.config.ts` must set `base: '/<repo-name>/'` (e.g. `/three-rounds/`) because the site is served from `https://<user>.github.io/<repo-name>/`. The PWA manifest `scope` and `start_url` must use the same base. Keep the repo name in one constant.
+- Never commit secrets (none are needed; there is no backend).
+
+### App version
+- Every build has a **semantic version** `MAJOR.MINOR.PATCH`: the `version` field of `package.json`, injected at build time by Vite (`define` → `__APP_VERSION__`). It is the only source of the version.
+- Bump it in every change that changes the app:
+  - `fix:` → PATCH
+  - `feat:` or `content:` → MINOR
+  - a breaking change → MAJOR
+- Docs-only and tooling-only changes (`docs:`, `chore:`) don't bump it.
+- The saved game is tied to this version (§7.1). Two different builds must never share a version, otherwise an incompatible save could be loaded.
+
+### npm scripts
+| Script | Does |
+|---|---|
+| `dev` | Local dev server with hot reload (`npm run dev -- --host` to test on a phone) |
+| `build` | Type-check + production build to `dist/` |
+| `preview` | Serve `dist/` locally (use this to test PWA/offline) |
+| `test` | Run Vitest (game logic, packs, locales) |
+| `lint` / `lint:fix` | ESLint check / auto-fix |
+| `format` | Prettier on all files |
+
+---
+
+## 11. Future native app path
+
+Recommended route: **Capacitor** (wraps the same Vue web app into iOS/Android apps). To keep that migration cheap, from day one:
+- Keep `core/` free of browser/Vue code (§3).
+- Access storage, wake lock, sound, vibration and history **only** through `src/services/`. Later each service gets a Capacitor implementation (e.g. `@capacitor/preferences`, `@capacitor/haptics`) with the same interface.
+- Don't rely on URL routing (already the case, §5).
+- Don't rely on hover; design for touch only.
+- Card packs are bundled, so they work identically inside a native app.
+- The **Exit** button on Home exists only in the native build (a web page can't close itself). Show it through a small platform check in a service, never in the web build.
+
+---
+
+## 12. Documentation rules
+
+- `docs/ARCHITECTURE.md` is a **living map**: one entry per folder and per file, saying what it does and who uses it, plus the main data flows. Claude Code must update it in the same change whenever a file is added, renamed, moved or deleted, or its responsibility changes.
+- `docs/CONTENT.md` explains, for non-developers, how to add a card pack or a language (§6.4).
+- Every file starts with a 1–3 line header comment stating its purpose.
+- Non-obvious logic gets a short comment explaining **why**, not what.
+- `CLAUDE.md` (root) contains short working rules for Claude Code and imports the docs with `@docs/TECHNICAL.md`, `@docs/GAMEPLAY.md`, `@docs/STYLE.md`, `@docs/ARCHITECTURE.md` so they are always loaded.
+- When a decision changes, the spec is updated **in the same change** as the code (specs never lag behind the code).
+- `README.md`: what the game is, link to the live site, how to run it locally, how to deploy.
+
+---
+
+## 13. Decisions log
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | Languages | English first. UI languages and card languages are independent and modular (§6) |
+| 2 | Card content | JSON packs per language, auto-discovered, player picks packs in setup; `adult` flag (§6.2–6.3) |
+| 3 | Timer on reload/background | Pause, show Continue, card hidden; during countdown → back to Ready (§7.2) |
+| 4 | Resume | App opens on Home; "Continue game" restores the saved phase (§7.1) |
+| 5 | PWA | Yes: installable + offline, update prompt instead of auto-reload (§8.1) |
+| 6 | Hosting | Public repo + GitHub Pages via GitHub Actions (§10) |
+| 7 | Routing | No router; screen derived from game phase; overlays are not phases (§5) |
+| 8 | CSS approach | Plain CSS + CSS variables, scoped styles (STYLE) |
+| 9 | Controls | Swipe via custom Pointer Events composable + buttons + keyboard |
+| 10 | Sounds | Generated with Web Audio API in `feedback.service.ts` |
+| 11 | Back button | Intercepted during a game with a "Leave game?" dialog (§5.2) |
+| 12 | Save compatibility | Semantic app version from `package.json`; a saved game from a different version is deleted with a one-time note, no migrations; settings are kept (§7.1, §10) |
+| 13 | Randomness and time in `core/` | Always passed in (`rng`, `now`), never read inside, so every rule is testable (§5.1) |
+
+---
+
+## 14. Implementation plan
+
+Build in this order. Each milestone ends with something that runs, a commit, and an updated `ARCHITECTURE.md`. Deploying early (M0) means problems with GitHub Pages show up on day one, not at the end.
+
+| # | Milestone | Done when |
+|---|---|---|
+| M0 | **Scaffold & tooling:** create-vue, ESLint/Prettier, `.gitignore`, `.editorconfig`, `.nvmrc`, `.vscode/`, `CLAUDE.md`, docs, `LICENSE`, `README`, `base` in `vite.config.ts`, deploy workflow | A "Three Rounds" placeholder page is live on GitHub Pages |
+| M1 | **Core engine + tests:** `types`, `random`, `deck`, `rotation`, `engine`, `scoring` | All §9 required test cases pass, no UI yet |
+| M2 | **Data layer:** config files, i18n helper + `en.ts`, `packs.service` + 2 starter packs (≥ 60 cards each), `storage.service`, stores with auto-save | A test or a debug page can start a game, play turns, reload and resume |
+| M3 | **Game flow with plain UI:** all screens with simple buttons (no swipe, minimal styling), menu, dialogs, back guard | A full game can be played start to finish on a phone |
+| M4 | **Play feel:** `useSwipeCard`, `CardStack`, countdown, timer ring, sounds, vibration, wake lock, pause/resume | Turns feel right on a real iPhone and Android phone |
+| M5 | **Style pass:** tokens, Patrick Hand, floating-cards background, all components styled, motion, reduce-motion | Matches STYLE.md; **card readability test** done (STYLE §3) |
+| M6 | **Extras:** Practice mode, Tutorial, Settings, 18+ pack flow, first-launch hint | GAMEPLAY §3.1 and §8 work |
+| M7 | **PWA & release:** logo SVGs and icon exports, manifest, service worker, update banner, full manual checklist (§14.2) | Installs on both platforms, works in airplane mode, checklist passes |
+
+### 14.1 Content
+Card packs are written separately from the code (they can be drafted with Claude Code). They must be **original lists**, not copied from the commercial game. v1 needs at least 2 non-adult English packs of 60+ cards.
+
+### 14.2 Manual test checklist (run on a real iPhone and a real Android phone)
+- Full game, 2 vs 2 and 4 vs 3, 30 and 50 cards.
+- Reload the page in every phase; close and reopen the browser mid-turn; lock the screen mid-turn → Paused with the correct remaining time.
+- Reload during the 3-2-1 countdown → back to Ready.
+- Swipe right/left, fast flicks, slow drags released early, vertical drags, edge swipes on iPhone Safari (no Back navigation), double swipes (counted once).
+- Review: untick, re-tick, untick the last card of a round → round continues; empty the deck with time left → the next round starts with the other team and a full timer.
+- Back button/gesture during a game → "Leave game?".
+- Sound on/off, iPhone silent switch hint, vibration on Android.
+- 18+ flow: hidden by default, confirmation, not restored in the next setup, never in Practice.
+- PWA: install, open in airplane mode, deploy a new version → update banner appears only on Home.
+- Reduce motion turned on in the phone settings.
+- Long card texts (40 characters) fit without being cut.

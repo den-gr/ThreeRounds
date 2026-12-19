@@ -1,0 +1,4 @@
+# Files Prettier must not reformat (it also skips everything in .gitignore).
+# The Markdown docs are hand-formatted; Prettier would realign every table.
+*.md
+package-lock.json

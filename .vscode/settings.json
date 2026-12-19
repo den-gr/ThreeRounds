@@ -1,0 +1,15 @@
+// Workspace settings: format with Prettier and apply ESLint fixes on save,
+// and group config files under their parent file in the Explorer.
+{
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.patterns": {
+    "tsconfig.json": "tsconfig.*.json, env.d.ts",
+    "vite.config.*": "vitest.config.*",
+    "package.json": "package-lock.json, .nvmrc, eslint*, .prettier*, .editorconfig, .gitattributes"
+  },
+  "editor.codeActionsOnSave": {
+    "source.fixAll": "explicit"
+  },
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode"
+}

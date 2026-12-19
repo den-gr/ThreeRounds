@@ -1,0 +1,16 @@
+// Vitest settings: reuses vite.config.ts and runs the tests in tests/.
+// Tests cover pure logic, packs and locales only, so they run in plain Node (no browser DOM).
+import { fileURLToPath } from 'node:url'
+import { mergeConfig, defineConfig } from 'vitest/config'
+import viteConfig from './vite.config.ts'
+
+export default mergeConfig(
+  viteConfig,
+  defineConfig({
+    test: {
+      environment: 'node',
+      include: ['tests/**/*.test.ts'],
+      root: fileURLToPath(new URL('./', import.meta.url)),
+    },
+  }),
+)
