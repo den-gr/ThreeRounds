@@ -1,10 +1,18 @@
 // The game rules as state transitions (TECHNICAL §5.1): each function takes a state and returns a
 // new one, never changing the old. An action that isn't allowed right now returns the same state.
-import { drawCards, moveTopToBack } from './deck'
-import { randomInt, shuffle } from './random'
-import { rotateAfterTurn } from './rotation'
-import { solvedCardIds } from './scoring'
-import type { Card, GameSettings, GameState, Rng, TeamIndex, TurnAction, TurnState } from './types'
+import { drawCards, moveTopToBack } from './deck.ts'
+import { randomInt, shuffle } from './random.ts'
+import { rotateAfterTurn } from './rotation.ts'
+import { solvedCardIds } from './scoring.ts'
+import type {
+  Card,
+  GameSettings,
+  GameState,
+  Rng,
+  TeamIndex,
+  TurnAction,
+  TurnState,
+} from './types.ts'
 
 // ─── Game and turn start ─────────────────────────────────────────────────────
 

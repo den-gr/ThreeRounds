@@ -1,10 +1,11 @@
 <!--
-  Root component. M0 placeholder that proves the deploy works.
-  From M3 it shows the screen for the current game phase, plus overlays (TECHNICAL §5).
+  Root component. Until M3 it only shows the app name, to prove the build and deploy work.
+  From M3 it shows the screen for the current app screen or game phase, plus overlays (TECHNICAL §5).
 -->
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { t } from '@/i18n'
+</script>
 
 <template>
-  <!-- Temporary hard-coded text: the i18n helper and t() arrive in M2. -->
-  <h1>Three Rounds</h1>
+  <h1>{{ t('app.name') }}</h1>
 </template>

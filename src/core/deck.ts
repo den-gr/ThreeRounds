@@ -1,7 +1,7 @@
 // Cards and the deck: build the card pool from packs (without duplicates), draw the cards
 // for a game, and move a card to the back of the deck.
-import { shuffle } from './random'
-import type { Card, CardPack, Rng } from './types'
+import { shuffle } from './random.ts'
+import type { Card, CardPack, Rng } from './types.ts'
 
 /** Text used to compare cards: lower case, no accents, single spaces ("Café  Olé" → "cafe ole"). */
 export function normalizeText(text: string): string {

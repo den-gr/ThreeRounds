@@ -1,6 +1,6 @@
 // Scores (GAMEPLAY §10): 1 point per card solved and confirmed in the review.
 // Scores are always computed from the turns, never stored or edited by hand.
-import type { ConfirmedTurn, TeamIndex, TurnState } from './types'
+import type { ConfirmedTurn, TeamIndex, TurnState } from './types.ts'
 
 /** Cards guessed in a turn and not unticked in the review, in the order they were guessed. */
 export function solvedCardIds(turn: Pick<TurnState, 'log' | 'untickedCardIds'>): string[] {

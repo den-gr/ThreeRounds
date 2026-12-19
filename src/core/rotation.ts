@@ -1,6 +1,6 @@
 // Turn order (GAMEPLAY §4.2): teams alternate, and inside each team the players
 // describe in turn (1, 2, 3… then 1 again). Both continue across rounds.
-import type { Team, TeamIndex } from './types'
+import type { Team, TeamIndex } from './types.ts'
 
 /** The part of GameState that says who plays next. */
 export interface Rotation {

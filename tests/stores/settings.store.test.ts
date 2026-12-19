@@ -1,0 +1,96 @@
+// Tests for stores/settings.store.ts: defaults, checking saved values, never remembering adult packs.
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DEFAULT_CARD_COUNT } from '@/config/game.config'
+import { STORAGE_KEYS } from '@/config/storage.config'
+import type { PackInfo } from '@/core/types'
+import { defaultSettings, sanitizeSettings, useSettingsStore } from '@/stores/settings.store'
+import { createMemoryStorage } from '../support/memoryStorage'
+
+// One fake adult pack next to the real ones, to check it is never remembered.
+const adultPack: PackInfo = {
+  id: 'en-adult-test',
+  language: 'en',
+  name: 'Adult test',
+  description: '',
+  version: 1,
+  adult: true,
+  cardCount: 60,
+  path: '/src/packs/en/adult-test.json',
+}
+vi.mock('@/services/packs.service', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/services/packs.service')>()
+  return {
+    ...real,
+    findPack: (id: string) => (id === adultPack.id ? adultPack : real.findPack(id)),
+  }
+})
+
+beforeEach(() => {
+  vi.stubGlobal('localStorage', createMemoryStorage())
+  setActivePinia(createPinia())
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+const teams = [
+  { name: 'Cats', playerCount: 3 },
+  { name: 'Dogs', playerCount: 4 },
+] as const
+
+describe('sanitizeSettings', () => {
+  it('gives the defaults for missing or broken data', () => {
+    expect(sanitizeSettings(undefined)).toEqual(defaultSettings())
+    expect(sanitizeSettings('nonsense')).toEqual(defaultSettings())
+    expect(defaultSettings()).toMatchObject({ cardCount: DEFAULT_CARD_COUNT, soundOn: true })
+  })
+
+  it('keeps valid fields and replaces only the invalid ones', () => {
+    const result = sanitizeSettings({
+      uiLocale: 'xx', // not supported
+      lastPackIds: ['en-movies', 'xx-gone', adultPack.id, 7],
+      cardCount: 35, // not an option
+      teams: [
+        { name: '  Cats  ', playerCount: 3 },
+        { name: '', playerCount: 99 },
+      ],
+      soundOn: false,
+      firstLaunchHintSeen: 'yes',
+    })
+    expect(result).toEqual({
+      ...defaultSettings(),
+      lastPackIds: ['en-movies'],
+      teams: [{ name: 'Cats', playerCount: 3 }, defaultSettings().teams[1]],
+      soundOn: false,
+    })
+  })
+})
+
+describe('useSettingsStore', () => {
+  it('saves every change', () => {
+    useSettingsStore().setSoundOn(false)
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.settings) ?? '{}')
+    expect(saved.soundOn).toBe(false)
+  })
+
+  it('reads the saved settings when the app starts again', () => {
+    useSettingsStore().markFirstLaunchHintSeen()
+    setActivePinia(createPinia()) // like a reload
+    expect(useSettingsStore().settings.firstLaunchHintSeen).toBe(true)
+  })
+
+  it('remembers the setup of a game, but never adult packs', () => {
+    const store = useSettingsStore()
+    store.rememberSetup({
+      packIds: ['en-movies', adultPack.id],
+      cardCount: 50,
+      teams: [{ ...teams[0] }, { ...teams[1] }],
+    })
+    expect(store.settings).toMatchObject({
+      lastPackIds: ['en-movies'],
+      cardCount: 50,
+      teams: [teams[0], teams[1]],
+    })
+  })
+})

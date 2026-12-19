@@ -28,12 +28,12 @@
 3. Run `npm run test`. If something is wrong, the test says which file and which card.
 4. Commit with a message like `content: add en/famous-people pack`.
 
-The app finds the new pack automatically. Nothing else to change.
+The app finds the new pack automatically. Nothing else to change. (If `npm run dev` is already running, restart it once so it sees the new file.)
 
 ### Rules
 | Field | Rule |
 |---|---|
-| `id` | `<language>-<file name>`, unique across all packs |
+| `id` | `<language>-<file name>` (e.g. `en-famous-people` for `en/famous-people.json`), unique across all packs |
 | `language` | Same as the folder name (`en`, `it`…) |
 | `name`, `description` | Written in the pack's language; name max ~24 characters |
 | `version` | Start at 1; add 1 whenever cards change |
@@ -58,7 +58,7 @@ The app finds the new pack automatically. Nothing else to change.
 2. Add at least one pack (better two, so players can choose).
 3. Check that the font covers the language's letters (STYLE.md §3). Italian, Spanish, French and German are fine; Greek or Cyrillic need a fallback font.
 
-The language appears in setup automatically.
+For now the cards always follow the UI language (TECHNICAL §6): Setup shows the packs of the UI language the players chose, or the English packs if that language has none. So a new card language appears in Setup only when the same UI language exists too (§3).
 
 ---
 

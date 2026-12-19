@@ -23,6 +23,22 @@ export interface CardPack {
   cards: PackCard[]
 }
 
+/**
+ * A pack without its cards: what Setup shows before any cards are loaded (TECHNICAL §6.3).
+ * Built at build time from the pack files.
+ */
+export interface PackInfo {
+  id: string
+  language: string
+  name: string
+  description: string
+  version: number
+  adult: boolean
+  cardCount: number
+  /** The pack file, e.g. `/src/packs/en/movies.json`; used to load its cards when needed. */
+  path: string
+}
+
 /** A card in a game. Text and pack name are copied in, so a saved game survives pack edits. */
 export interface Card {
   /** `<packId>/<cardId>`, unique across all packs. */
@@ -46,7 +62,14 @@ export interface GameRules {
   roundCount: number
 }
 
-/** What Setup passes to createGame. */
+/** What the players chose in Setup. Kept with the game, so Play again can repeat it (GAMEPLAY §7). */
+export interface GameSetup {
+  packIds: string[]
+  cardCount: number
+  teams: [Team, Team]
+}
+
+/** What createGame needs: the setup choices plus the rules. */
 export interface GameSettings {
   teams: [Team, Team]
   cardCount: number

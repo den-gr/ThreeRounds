@@ -1,0 +1,133 @@
+// Pinia store for settings and the last setup choices (TECHNICAL §7.1). Saved forever; on load
+// every field is checked and a missing or invalid one falls back to its default.
+import { defineStore } from 'pinia'
+import { ref, watch } from 'vue'
+import {
+  CARD_COUNT_OPTIONS,
+  DEFAULT_CARD_COUNT,
+  DEFAULT_PLAYERS_PER_TEAM,
+  MAX_PLAYERS_PER_TEAM,
+  MIN_PLAYERS_PER_TEAM,
+  TEAM_NAME_MAX_LENGTH,
+} from '@/config/game.config'
+import { DEFAULT_LOCALE, isSupportedLocale, type Locale } from '@/config/locales.config'
+import type { GameSetup, Team } from '@/core/types'
+import { isRecord } from '@/core/validation'
+import { setLocale, t } from '@/i18n'
+import { findPack } from '@/services/packs.service'
+import { loadSettings, saveSettings } from '@/services/storage.service'
+
+export interface AppSettings {
+  uiLocale: Locale
+  /** Packs chosen in the last Setup, never adult ones (GAMEPLAY §3.1). Empty: not chosen yet. */
+  lastPackIds: string[]
+  cardCount: number
+  /** Last team names and sizes. */
+  teams: [Team, Team]
+  soundOn: boolean
+  firstLaunchHintSeen: boolean
+  practiceHintSeen: boolean
+}
+
+export function defaultSettings(): AppSettings {
+  return {
+    uiLocale: DEFAULT_LOCALE,
+    lastPackIds: [],
+    cardCount: DEFAULT_CARD_COUNT,
+    teams: [
+      { name: t('teams.defaultNameA'), playerCount: DEFAULT_PLAYERS_PER_TEAM },
+      { name: t('teams.defaultNameB'), playerCount: DEFAULT_PLAYERS_PER_TEAM },
+    ],
+    soundOn: true,
+    firstLaunchHintSeen: false,
+    practiceHintSeen: false,
+  }
+}
+
+/** Only ids of existing, non-adult packs: adult packs are never remembered (GAMEPLAY §3.1). */
+function nonAdultPackIds(ids: unknown): string[] {
+  if (!Array.isArray(ids)) return []
+  return ids.filter((id): id is string => typeof id === 'string' && findPack(id)?.adult === false)
+}
+
+function cleanTeam(value: unknown, fallback: Team): Team {
+  if (!isRecord(value)) return fallback
+  const name =
+    typeof value.name === 'string' ? value.name.trim().slice(0, TEAM_NAME_MAX_LENGTH) : ''
+  const count = value.playerCount
+  const validCount =
+    typeof count === 'number' &&
+    Number.isInteger(count) &&
+    count >= MIN_PLAYERS_PER_TEAM &&
+    count <= MAX_PLAYERS_PER_TEAM
+  return { name: name || fallback.name, playerCount: validCount ? count : fallback.playerCount }
+}
+
+const isCardCountOption = (value: unknown): value is number =>
+  CARD_COUNT_OPTIONS.some((option) => option === value)
+
+/** Settings from saved data of any shape: each field is kept only if it is valid. */
+export function sanitizeSettings(raw: unknown): AppSettings {
+  const defaults = defaultSettings()
+  if (!isRecord(raw)) return defaults
+  const bool = (value: unknown, fallback: boolean) =>
+    typeof value === 'boolean' ? value : fallback
+  const teams = Array.isArray(raw.teams) ? raw.teams : []
+  return {
+    uiLocale: isSupportedLocale(raw.uiLocale) ? raw.uiLocale : defaults.uiLocale,
+    lastPackIds: nonAdultPackIds(raw.lastPackIds),
+    cardCount: isCardCountOption(raw.cardCount) ? raw.cardCount : defaults.cardCount,
+    teams: [cleanTeam(teams[0], defaults.teams[0]), cleanTeam(teams[1], defaults.teams[1])],
+    soundOn: bool(raw.soundOn, defaults.soundOn),
+    firstLaunchHintSeen: bool(raw.firstLaunchHintSeen, defaults.firstLaunchHintSeen),
+    practiceHintSeen: bool(raw.practiceHintSeen, defaults.practiceHintSeen),
+  }
+}
+
+export const useSettingsStore = defineStore('settings', () => {
+  // State. Components read it; only the actions below change it.
+  const settings = ref<AppSettings>(sanitizeSettings(loadSettings()))
+  setLocale(settings.value.uiLocale)
+
+  // Save every change right away ('sync'), so nothing is lost if the page closes.
+  watch(settings, (value) => saveSettings(value), { deep: true, flush: 'sync' })
+
+  function update(changes: Partial<AppSettings>): void {
+    settings.value = { ...settings.value, ...changes }
+  }
+
+  function setUiLocale(locale: Locale): void {
+    update({ uiLocale: locale })
+    setLocale(locale)
+  }
+
+  function setSoundOn(on: boolean): void {
+    update({ soundOn: on })
+  }
+
+  /** Remembers the choices of a game that starts, for the next Setup (adult packs left out). */
+  function rememberSetup(setup: GameSetup): void {
+    update({
+      lastPackIds: nonAdultPackIds(setup.packIds),
+      cardCount: setup.cardCount,
+      teams: [{ ...setup.teams[0] }, { ...setup.teams[1] }],
+    })
+  }
+
+  function markFirstLaunchHintSeen(): void {
+    update({ firstLaunchHintSeen: true })
+  }
+
+  function markPracticeHintSeen(): void {
+    update({ practiceHintSeen: true })
+  }
+
+  return {
+    settings,
+    setUiLocale,
+    setSoundOn,
+    rememberSetup,
+    markFirstLaunchHintSeen,
+    markPracticeHintSeen,
+  }
+})

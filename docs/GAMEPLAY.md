@@ -31,8 +31,8 @@ Two teams play on one phone, passing it around. A deck of cards (words or names)
 
 | Setting | Options | Default |
 |---|---|---|
-| Card language | Any language with at least one pack | Last used, else UI language, else English |
-| Card packs | One or more packs of the chosen language | Last used **non-adult** packs, else all non-adult packs of that language |
+| Card language | Not shown in setup for now: always the UI language, or English if that language has no packs (TECHNICAL §6) | UI language, else English |
+| Card packs | One or more packs of the card language | Last used **non-adult** packs, else all non-adult packs of that language |
 | Number of cards | 30 / 40 / 50 | Last used, else **40** |
 | Players in Team A | 2–8 | Last used, else 2 |
 | Players in Team B | 2–8 | Last used, else 2 |
@@ -152,7 +152,7 @@ A free sandbox where every player can learn to swipe before playing. The phone i
   - live counters "Guessed 4 · Skipped 2" and a **Reset** button,
   - a big **Done** button.
 - **No limits:** no timer, no score, no rounds. Cards loop forever.
-- **Cards:** from the non-adult packs of the current card language (else of the UI language, else English). When opened during a game, the cards of the current game's deck are **excluded**, so practising never reveals upcoming cards.
+- **Cards:** from the non-adult packs of the card language (the UI language, else English). When opened during a game, the cards of the current game's deck are **excluded**, so practising never reveals upcoming cards.
 - **No effect on the game:** practice never reads or writes the saved game. Closing practice returns to exactly the screen it was opened from.
 - **First launch:** the first time the app is opened, Home suggests "New here? Start with the Tutorial" (shown once, remembered in settings).
 
@@ -189,7 +189,7 @@ flowchart TD
 | Tutorial | (overlay) | The short rules: teams and turns, the three round rules, swipe directions, "a guess counts only before 0", how the review works. At the bottom a **Try the controls** button opens Practice (§8) |
 | Practice | (overlay) | §8 |
 | Settings | (overlay) | UI language, Sound on/off |
-| Setup | (app screen) | Everything the players choose for a new game (§3): card language, card packs, number of cards, players per team, team names. Plus Try the controls and Start |
+| Setup | (app screen) | Everything the players choose for a new game (§3): card packs, number of cards, players per team, team names. Plus Try the controls and Start |
 | Ready | `turnReady` | Team, player number, round rule, cards left, scores, "18+" marker if relevant, Start |
 | Play | `turnPlay` | 3-2-1 countdown, then swipeable card stack, timer, round rule, Skip / Guessed buttons |
 | Paused | `turnPaused` | Card hidden, remaining time, Continue (TECHNICAL §7.2) |

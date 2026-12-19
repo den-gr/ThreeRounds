@@ -128,6 +128,7 @@ three-rounds/
 │   ├── main.ts                   # App entry point: creates Vue app, installs Pinia, loads fonts/styles, mounts
 │   ├── App.vue                   # Root: shows the screen for the current phase + overlays
 │   ├── config/                   # ALL constants and tunable values (no magic numbers elsewhere)
+│   │   ├── app.config.ts         # APP_VERSION (from package.json, §10)
 │   │   ├── game.config.ts        # Turn duration, rounds, players/teams limits, card counts, countdown…
 │   │   ├── storage.config.ts     # localStorage keys
 │   │   ├── locales.config.ts     # Supported UI languages, default language
@@ -142,17 +143,18 @@ three-rounds/
 │   │   └── locales/
 │   │       └── en.ts             # Source dictionary; other locales must match its keys
 │   ├── core/                     # Pure TypeScript game engine (no Vue!)
-│   │   ├── types.ts              # GameState, Team, Card, CardPack, Phase, TurnLogEntry… type definitions
+│   │   ├── types.ts              # GameState, Team, Card, CardPack, PackInfo, GameSetup, Phase, TurnLogEntry…
 │   │   ├── deck.ts               # Build deck from packs (dedupe, draw N), shuffle, next card, skip to back
 │   │   ├── engine.ts             # State transitions (see §5.1)
 │   │   ├── scoring.ts            # Scores per team per round from confirmed turn logs
 │   │   ├── rotation.ts           # Which team and player number plays next
-│   │   └── random.ts             # Shuffle helper (Fisher–Yates), injectable random for tests
+│   │   ├── random.ts             # Shuffle helper (Fisher–Yates), injectable random for tests
+│   │   └── validation.ts         # Checks pack files and saved games (shared with the pack index plugin)
 │   ├── stores/
-│   │   ├── game.store.ts         # Pinia store: holds GameState, wraps core/, auto-saves
-│   │   └── settings.store.ts     # UI language, last card language/packs, sound on/off, first-launch flags
+│   │   ├── game.store.ts         # Pinia store: holds GameState + its setup, wraps core/, auto-saves
+│   │   └── settings.store.ts     # UI language, last packs/card count/teams, sound on/off, hint flags
 │   ├── services/
-│   │   ├── storage.service.ts    # load/save/clear with versioning and error handling
+│   │   ├── storage.service.ts    # load/save/clear with the app version check and error handling
 │   │   ├── packs.service.ts      # Discover, validate and load card packs
 │   │   ├── wakeLock.service.ts   # Keep screen on during a turn
 │   │   ├── feedback.service.ts   # Sounds (generated with Web Audio API) and vibration
@@ -192,8 +194,13 @@ three-rounds/
 │       └── base.css              # Reset + global rules (background, safe areas, touch settings)
 ├── tests/
 │   ├── core/                     # Vitest unit tests mirroring src/core/
+│   ├── services/                 # Storage (with the version check) and pack loading
+│   ├── stores/                   # Game and settings stores: play, reload, resume (M2 check)
+│   ├── support/                  # Test helpers (in-memory localStorage)
 │   ├── packs.test.ts             # Validates every card pack file (schema, duplicates, adult flag)
 │   └── i18n.test.ts              # Checks every locale has all keys of en.ts
+├── vite-plugins/
+│   └── packIndex.plugin.ts       # Builds "virtual:pack-index": every pack without its cards (§6.3)
 ├── .editorconfig
 ├── .gitattributes                # LF line endings for every text file
 ├── .gitignore
@@ -274,9 +281,11 @@ Two independent things:
 |---|---|---|
 | What | Buttons, labels, rules text | The words players guess |
 | Where | `src/i18n/locales/<lang>.ts` | `src/packs/<lang>/*.json` |
-| Chosen | Settings (defaults to the phone's language if supported, else English) | Game setup (defaults to the UI language if packs exist for it, else English) |
+| Chosen | Settings (defaults to the phone's language if supported, else English) | **For now: always the UI language** (its packs, else the English packs). No picker in Setup yet |
 
-They are independent on purpose: e.g. Italian players may want English UI with Italian cards, or practice English with English cards.
+They are separate on purpose, so a later version can let players mix them (e.g. English UI with Italian cards). Until then:
+- **Card language:** Setup lists only the packs of the current UI language, falling back to English when that language has no packs. Adding a card-language picker later is a Setup-only change, because packs are already organised by language.
+- **Phone language detection** is added together with the second UI language. With only English, the result would always be English.
 
 ### 6.1 UI translations
 - `en.ts` is the **source of truth**: a nested object of keys → strings. Its type defines all valid keys, so `t('setup.addTeam')` is autocompleted and a typo is a compile error.
@@ -310,15 +319,22 @@ One JSON file = one pack. Example `src/packs/en/movies.json`:
 - Card text: 1–40 characters, no leading/trailing spaces. Recommended pack size: **at least 60 cards**, so a 50-card game from one pack still has variety.
 
 ### 6.3 How packs are loaded
-- `packs.service.ts` uses Vite's `import.meta.glob('/src/packs/*/*.json')`: **every JSON dropped into a language folder is discovered automatically**. No registry file to update.
-- Pack metadata (name, count, adult) is needed for setup, so a small eager glob reads metadata and a lazy glob loads card lists only for the selected packs. The PWA still caches every pack for offline play.
-- Each pack is validated when loaded (required fields, card text length, no duplicate cards, `adult` is boolean if present). Invalid packs are skipped with a console warning in production; `packs.test.ts` makes them fail the build first.
+- **Every JSON dropped into a language folder is discovered automatically.** No registry file to update.
+- **Only the pack list loads at start; cards load when used:**
+  - Setup needs each pack's name, card count and `adult` flag right away. Vite can't import half of a JSON file, so a small build plugin (`vite-plugins/packIndex.plugin.ts`) reads every pack file at build time and generates the module `virtual:pack-index`: every valid pack **without its cards** (`PackInfo`).
+  - The cards are loaded with a lazy `import.meta.glob('/src/packs/*/*.json')`: Vite turns each pack into its own small file, downloaded only when that pack is used (selected in Setup, or a game starts).
+  - The PWA still caches every pack file for offline play.
+  - In `npm run dev`, editing a pack updates the index; a **new** pack file needs a dev-server restart.
+- Each pack is validated by `core/validation.ts`: required fields, card text length, no duplicate cards, `adult` is boolean if present, and its language matches its folder.
+  - The plugin skips invalid packs with a build warning.
+  - `packs.service` checks again when it loads a pack's cards.
+  - `packs.test.ts` makes invalid packs fail the tests (and the deploy) first.
 - When a game starts, the **actual drawn card texts are copied into the game state**. A saved game therefore resumes correctly even if a pack is later edited or removed.
-- In setup, the player picks one card language, then one or more packs from that language. Duplicate texts across selected packs are de-duplicated (case- and accent-insensitive).
+- In setup, the player picks one or more packs of the current card language (§6). Duplicate texts across selected packs are de-duplicated (case- and accent-insensitive).
 
 ### 6.4 Adding content (documented in `docs/CONTENT.md`)
 - **New card pack:** add a JSON file to `src/packs/<lang>/`. Run `npm run test`. Done.
-- **New card language:** create `src/packs/<lang>/` with at least one pack. Done.
+- **New card language:** create `src/packs/<lang>/` with at least one pack. While the card language follows the UI language (§6), its packs show in Setup only when the same UI language exists too.
 - **New UI language:** add `src/i18n/locales/<lang>.ts` and add the code to `locales.config.ts`.
 - Check that the font covers the language's letters (STYLE §3).
 
@@ -331,9 +347,9 @@ One JSON file = one pack. Example `src/packs/en/movies.json`:
 ### 7.1 How
 - Two separate saved items (keys in `storage.config.ts`):
   - **game**: the whole `GameState`; deleted when a game ends or is ended from the menu.
-  - **settings**: UI language, last card language and last **non-adult** packs, number of cards, team sizes and names, sound on/off, "first launch hint seen", "practice hint seen"; kept forever. The 18+ confirmation is **never** saved.
+  - **settings**: UI language, last **non-adult** packs, number of cards, team sizes and names, sound on/off, "first launch hint seen", "practice hint seen"; kept forever. The 18+ confirmation is **never** saved.
 - `GameState` is a plain serializable object (no classes, no functions, no `Date` objects; times as numbers in ms).
-- The game store saves on **every state change** (Pinia `$subscribe`) and also on `visibilitychange → hidden` / `pagehide` (the last reliable moment on mobile).
+- The game store saves the game together with the Setup choices it came from (needed for Play again). It saves on **every state change** (a synchronous Vue `watch` on the store state) and also on `visibilitychange → hidden` / `pagehide` (the last reliable moment on mobile).
 - On app start the app always opens on **Home**. If a valid saved game exists, Home shows **Continue game** as the main button; Continue restores the saved phase. **New game** with a saved game asks "Discard the current game?" first.
 - Missing, corrupted, or incompatible saved data → treated as "no saved game", never a crash.
 - **App version check:**
@@ -407,7 +423,9 @@ One JSON file = one pack. Example `src/packs/en/movies.json`:
 ### Testing
 - Every function in `src/core/` has unit tests in `tests/core/`. Required cases include: skip loop and last-card rule, review untick returning cards, round end only after Confirm (incl. the reopened-round case), time left lost when the deck runs out, rotation with uneven teams and across rounds, pause/resume time maths, scoring.
 - All card packs and all locales are validated by tests.
+- Services and stores are tested too, in plain Node: `localStorage` is replaced by an in-memory copy (`tests/support/memoryStorage.ts`) and the clock by Vitest's fake timers.
 - UI components are not unit-tested; they are tested manually with the checklist in §14.2.
+- In `src/core/` and `src/config/`, relative imports include the `.ts` extension (`from './types.ts'`), because the pack index plugin loads these files at build time in plain Node, without the `@` alias.
 - `npm run test` must pass before a deploy (enforced by the workflow).
 
 ### Git
