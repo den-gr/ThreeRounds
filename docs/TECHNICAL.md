@@ -425,7 +425,7 @@ One JSON file = one pack. Example `src/packs/en/movies.json`:
 
 - Mobile-first layout, portrait. Minimum tap target 48×48 px; the swipeable card is the main control (STYLE §5).
 - Use `100dvh` (not `100vh`) and safe-area insets (`env(safe-area-inset-*)`) for notched phones.
-- Disable accidental zoom / text selection on game controls; prevent pull-to-refresh and page scroll during a turn (`overscroll-behavior: none`, `touch-action: none` on the card).
+- Disable accidental zoom / text selection on game controls; prevent pull-to-refresh and page scroll during a turn (`overscroll-behavior: none`, `touch-action: none` on the card). A card flying off the screen must not make the page wider, or phones zoom out for a moment: `overflow-x: clip` on `html` and `body` (on `html` alone, phones ignore it).
 - **Screen Wake Lock API** during a turn so the screen doesn't dim. Re-acquire it after the tab becomes visible again. Fail silently if unsupported.
 - Vibration per action where supported (Android, STYLE §7). iOS has no vibration API → sound only.
 - Audio must be "unlocked" by a user tap before it can play, on iOS and on Android (handled in `feedback.service.ts`). For a finger, only the lift counts as a tap (`pointerup`, `touchend`, `click`), not the touch-down; and iOS can stop the audio again later, so every tap wakes it while it isn't running.

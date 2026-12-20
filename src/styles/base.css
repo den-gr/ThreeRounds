@@ -8,6 +8,11 @@
 
 html {
   text-size-adjust: 100%;
+  /* A swiped card flies off past the screen's side. Without this the page would grow wider for a
+     moment, and a phone browser zooms out to show it all. Clipped on both: on `html` alone it is
+     handed to the browser window, which phones ignore when they zoom. `clip`, unlike `hidden`,
+     keeps sticky buttons working. */
+  overflow-x: clip;
 }
 
 body {
@@ -20,6 +25,7 @@ body {
   font-synthesis: none; /* the handwritten font has one weight: never fake a bold */
   line-height: var(--line-height);
   overscroll-behavior: none; /* no pull-to-refresh in the middle of a game */
+  overflow-x: clip; /* see html */
   -webkit-tap-highlight-color: transparent;
 }
 

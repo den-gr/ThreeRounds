@@ -178,6 +178,7 @@ Rules:
 |---|---|
 | iPhone Safari uses an edge swipe for Back/Forward | The card keeps ≥ 24 px away from the screen edges (the page margin plus `--space-edge`, ≈ 40 px), so swipes start on the card. Installed as a PWA (standalone), there is no browser swipe at all |
 | Pull-to-refresh or page scroll while dragging | `touch-action: none` on the card, `overscroll-behavior: none` on the page |
+| A card flying past the screen's side makes the page wider, and the phone zooms out for a moment | `overflow-x: clip` on `html` and `body`: the flying card is cut at the screen's edge |
 | Accidental swipes while miming in round 3 | Threshold + vertical-drag filter; Undo right away, or a wrong Guessed is removed in the review |
 | Some people find swiping awkward | Buttons always visible and equivalent; Practice mode to learn |
 
