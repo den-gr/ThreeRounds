@@ -167,7 +167,7 @@ three-rounds/
 │   │   ├── packs.service.ts      # Discover, validate and load card packs
 │   │   ├── wakeLock.service.ts   # Keep screen on during a turn
 │   │   ├── feedback.service.ts   # Sounds (generated with Web Audio API) and vibration
-│   │   ├── pageVisibility.service.ts # Tells the app when the page goes to background (pause, §7.2)
+│   │   ├── pageVisibility.service.ts # Page goes to background (pause, §7.2) or comes back; reload (§7.1)
 │   │   ├── backGuard.service.ts  # Intercepts the browser/Android back button during a game (§5.2)
 │   │   └── language.service.ts   # The phone's languages (first start, §6) and the page's language
 │   ├── composables/              # Reusable Vue logic
@@ -299,6 +299,7 @@ On a phone, the system Back gesture/button would leave the site. Outside Home, a
 - **During a game** (every game phase except Game end), nothing open: Back opens the "Leave game?" dialog instead (Leave → Home, the game stays saved; Stay → nothing).
 - **On Setup and on Game end**, nothing open: Back returns to Home (there is no game to leave, or it's already over and deleted).
 - **On Home**, nothing open: Back behaves normally: the extra entry is removed (also one left over from before a reload).
+- **Browser limit:** Chrome (and Firefox) skip history entries that a page adds without a tap, so pages can't trap the user. The entry pushed again after a Back is such an entry. So **two Back presses in a row with no tap in between leave the page** (the first opens "Leave game?", the second goes to the previous page in the tab, or closes it). One tap anywhere makes the entry count again. This can't be prevented and isn't worked around: the game is saved on every change, and the page that comes back shows Continue game (§7.1).
 
 ```mermaid
 flowchart LR
@@ -393,6 +394,7 @@ One JSON file = one pack. Example `src/packs/en/movies.json`:
 - The game store saves the game together with the Setup choices it came from (needed for Play again). It saves on **every state change** (a synchronous Vue `watch` on the store state) and also on `visibilitychange → hidden` / `pagehide` (the last reliable moment on mobile).
 - On app start the app always opens on **Home**. If a valid saved game exists, Home shows **Continue game** as the main button; Continue restores the saved phase. **New game** with a saved game asks "Discard the current game?" first.
 - Missing, corrupted, or incompatible saved data → treated as "no saved game", never a crash.
+- **Several copies of the app:** the saved data is shared by every copy of the app in the browser: a second tab, or an older page of the same tab that Back brings back from the browser's memory (back/forward cache) exactly as it was left, e.g. on Setup with no game. Each copy remembers what it last read or wrote. When a page is shown again (back from the background, or brought back by Back/Forward) and the saved data was changed by another copy meanwhile, that copy is out of date: it **reloads**, so it opens on Home with Continue game like after any reload. Otherwise an out-of-date copy would hide Continue, or overwrite a newer game.
 - **App version check:**
   - Every build has a semantic version (§10).
   - The saved game stores the version of the build that wrote it.
@@ -412,6 +414,7 @@ One JSON file = one pack. Example `src/packs/en/movies.json`:
 - iOS Safari may delete site data after ~7 days of not visiting the site. Irrelevant for a game in progress.
 - Saved data in a home-screen PWA on iOS is separate from the same site opened in Safari (a game started in one doesn't appear in the other).
 - Installing an app update loses an unfinished saved game (§7.1). A running game is never interrupted, because the update is only offered on Home (§8.1).
+- Two Back presses in a row during a game, with no tap in between, leave the page (browser rule, §5.2). The game stays saved; coming back shows Continue game.
 
 ---
 
@@ -573,6 +576,7 @@ Card packs are written separately from the code (they can be drafted with Claude
 - Swipe right/left, fast flicks, slow drags released early, vertical drags, edge swipes on iPhone Safari (no Back navigation), double swipes (counted once).
 - Review: untick, re-tick, untick the last card of a round → round continues; empty the deck with time left → the next round starts with the other team and a full timer.
 - Back button/gesture during a game → "Leave game?"; with a sheet or Practice open (also on Home) → it closes.
+- Back twice quickly during a turn (no tap in between) → the page is left; coming back (Forward, the tab, or the older Three Rounds page Back lands on) shows Home with Continue game. Same with a second tab: start a game in one, switch to the other → it reloads with Continue game.
 - Sound on/off, iPhone silent switch hint, vibration on Android.
 - 18+ flow: hidden by default, confirmation, not restored in the next setup, never in Practice.
 - PWA: install, open in airplane mode, deploy a new version → update banner appears only on Home.

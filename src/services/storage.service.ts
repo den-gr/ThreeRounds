@@ -1,5 +1,6 @@
 // Safe access to localStorage (TECHNICAL §7.1). Never throws: unreadable data counts as missing,
-// and a saved game written by a different app version is deleted, not loaded.
+// and a saved game written by a different app version is deleted, not loaded. Also tells when
+// another copy of the app changed what is saved.
 import { APP_VERSION } from '@/config/app.config'
 import { STORAGE_KEYS } from '@/config/storage.config'
 
@@ -7,9 +8,16 @@ import { STORAGE_KEYS } from '@/config/storage.config'
 export type SavedGameResult =
   { status: 'none' } | { status: 'outdated' } | { status: 'ok'; data: unknown }
 
+/**
+ * Each saved item's text as this copy of the app last read or wrote it (null: nothing saved).
+ * Another copy (a second tab, or an older page the Back button brought back) may change it.
+ */
+const lastSeen = new Map<string, string | null>()
+
 function read(key: string): unknown {
   try {
     const raw = localStorage.getItem(key)
+    lastSeen.set(key, raw)
     return raw === null ? undefined : JSON.parse(raw)
   } catch {
     return undefined // blocked storage or broken JSON: same as nothing saved
@@ -18,7 +26,9 @@ function read(key: string): unknown {
 
 function write(key: string, value: unknown): void {
   try {
-    localStorage.setItem(key, JSON.stringify(value))
+    const text = JSON.stringify(value)
+    localStorage.setItem(key, text)
+    lastSeen.set(key, text)
   } catch {
     // Storage full or blocked (e.g. some private modes): the game goes on, just unsaved.
   }
@@ -27,8 +37,21 @@ function write(key: string, value: unknown): void {
 function remove(key: string): void {
   try {
     localStorage.removeItem(key)
+    lastSeen.set(key, null)
   } catch {
     // Nothing to do: if storage is blocked, there is nothing saved either.
+  }
+}
+
+/**
+ * True when something saved is no longer what this copy of the app last read or wrote: another
+ * copy changed it meanwhile, so this copy is out of date (TECHNICAL §7.1).
+ */
+export function savedDataChangedElsewhere(): boolean {
+  try {
+    return [...lastSeen].some(([key, text]) => localStorage.getItem(key) !== text)
+  } catch {
+    return false // blocked storage: nothing is saved, so nothing can have changed
   }
 }
 

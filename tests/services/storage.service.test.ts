@@ -1,4 +1,5 @@
-// Tests for services/storage.service.ts: saving, the app version check, and never throwing.
+// Tests for services/storage.service.ts: saving, the app version check, never throwing, and
+// noticing what another copy of the app (another tab, an older page) changed.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { APP_VERSION } from '@/config/app.config'
 import { STORAGE_KEYS } from '@/config/storage.config'
@@ -67,5 +68,59 @@ describe('blocked storage', () => {
     expect(() => clearSavedGame()).not.toThrow()
     expect(loadSavedGame()).toEqual({ status: 'none' })
     expect(loadSettings()).toBeUndefined()
+  })
+})
+
+describe('changes made by another copy of the app (TECHNICAL §7.1)', () => {
+  /** A fresh copy of the service, like a newly opened page has. Two calls = two copies. */
+  async function openCopy() {
+    vi.resetModules()
+    return import('@/services/storage.service')
+  }
+
+  it('sees no change when only this copy reads and writes', async () => {
+    const copy = await openCopy()
+    expect(copy.savedDataChangedElsewhere()).toBe(false)
+    copy.loadSavedGame()
+    copy.loadSettings()
+    copy.saveGame({ round: 1 })
+    copy.saveSettings({ soundOn: true })
+    expect(copy.savedDataChangedElsewhere()).toBe(false)
+    copy.clearSavedGame()
+    expect(copy.savedDataChangedElsewhere()).toBe(false)
+  })
+
+  it('notices a game saved by another copy (the bug: an old page showed no Continue)', async () => {
+    const oldPage = await openCopy()
+    oldPage.loadSavedGame() // opened when no game was saved yet
+    const gamePage = await openCopy()
+    gamePage.saveGame({ round: 3 })
+    expect(oldPage.savedDataChangedElsewhere()).toBe(true)
+    expect(gamePage.savedDataChangedElsewhere()).toBe(false)
+  })
+
+  it('notices a game changed or deleted by another copy, and changed settings', async () => {
+    const first = await openCopy()
+    first.saveGame({ round: 1 })
+    const second = await openCopy()
+    second.saveGame({ round: 2 })
+    expect(first.savedDataChangedElsewhere()).toBe(true)
+
+    first.saveGame({ round: 2 })
+    expect(first.savedDataChangedElsewhere()).toBe(false)
+    second.clearSavedGame()
+    expect(first.savedDataChangedElsewhere()).toBe(true)
+
+    first.clearSavedGame()
+    first.saveSettings({ soundOn: true })
+    second.saveSettings({ soundOn: false })
+    expect(first.savedDataChangedElsewhere()).toBe(true)
+  })
+
+  it('never throws on blocked storage, and sees no change there', async () => {
+    const copy = await openCopy()
+    copy.saveGame({ round: 1 })
+    vi.stubGlobal('localStorage', createBrokenStorage())
+    expect(copy.savedDataChangedElsewhere()).toBe(false)
   })
 })

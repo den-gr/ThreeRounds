@@ -66,6 +66,20 @@ sequenceDiagram
 4. Continue restores the saved phase. If the save was in the middle of a turn, the engine turns it into `turnPaused`; if it was in the 3-2-1 countdown, into `turnReady`.
 5. `App.vue` shows the screen for that phase.
 
+**An out-of-date copy reloads itself.** Several copies of the app can share one saved game: a second tab, or an older page of the same tab that Back brings back from the browser's memory exactly as it was left (two quick Back presses during a game can land there, TECHNICAL §5.2). Such a copy still shows its old screen, e.g. Setup with no game known, so Home would hide Continue. So `storage.service.ts` remembers what this copy last read or wrote. Whenever the page is shown again, `App.vue` asks whether another copy changed it meanwhile, and if so reloads the page (`pageVisibility.service.ts`). The reload then follows the steps above (TECHNICAL §7.1).
+
+```mermaid
+sequenceDiagram
+    participant Game as Page playing the game
+    participant Storage as localStorage
+    participant Old as Older page (Setup, no game)
+    Game->>Storage: saves the game on every change
+    Note over Game,Old: Back twice: the browser shows the older page from its memory
+    Old->>Storage: shown again: changed since I last read it?
+    Storage-->>Old: yes
+    Old->>Old: reloads → Home with Continue game
+```
+
 ### 2.3 How card packs are found and loaded
 Packs are JSON files in `src/packs/<lang>/`. Setup needs only their names and card counts; the cards are downloaded only for the packs actually used (TECHNICAL §6.3).
 
@@ -152,7 +166,7 @@ flowchart LR
 | File | What it does | Status |
 |---|---|---|
 | `main.ts` | Loads the font (Patrick Hand, self-hosted) and the global styles, creates the Vue app, installs Pinia, lets the settings follow the phone's language on the first start, mounts it | done (M0, M3, i18n) |
-| `App.vue` | Shows the background layer (paper, or the team tint on Ready and Game end), the screen for the app screen or game phase (§2.4; each new screen fades in, the review slides up), the ☰ button (not during Play or on Game end), the open overlays (menu, Tutorial, Settings, Practice) and the "Leave game?" / "End this game?" dialogs, which `useOverlays` opens and closes. Starts the game sounds (`useGameFeedback`) and pauses a turn when the page is hidden | done (M3, M4, M6) |
+| `App.vue` | Shows the background layer (paper, or the team tint on Ready and Game end), the screen for the app screen or game phase (§2.4; each new screen fades in, the review slides up), the ☰ button (not during Play or on Game end), the open overlays (menu, Tutorial, Settings, Practice) and the "Leave game?" / "End this game?" dialogs, which `useOverlays` opens and closes. Starts the game sounds (`useGameFeedback`), pauses a turn when the page is hidden, and reloads the page when it is shown again out of date (another copy changed the saved data, §2.2) | done (M3, M4, M6, fix) |
 
 ### `src/core/` (rules, pure TypeScript)
 | File | What it does | Status |
@@ -174,11 +188,11 @@ flowchart LR
 | `stores/game.store.ts` | Holds the current app screen (`home` / `setup` / `game`), the game and the Setup choices it came from. Wraps every engine action, starts a game from the chosen packs, Play again, End game. Gives the screens the scores, the review list and its live points, whether an 18+ pack is in play, and Setup the number of different cards in some packs. Saves on every change; on start it restores the saved game (`savedGame.ts`) | done (M2, M3, M6) |
 | `stores/savedGame.ts` | The game store's saved game: its shape, the check of what was read back, the restore at start (a running turn is paused, a corrupted save deleted, an outdated one reported) and the copy of the Setup choices kept with it | done (refactor) |
 | `stores/settings.store.ts` | UI language (the phone's on the very first start; also set as the page's language), sound on/off (passed on to `feedback.service`), the packs switched off in Settings (and `packsOn`, the card language's packs that are on; `adultPacksOn`, its 18+ packs that are on), last Setup choices (only non-adult packs), first-launch and silent-mode hint flags. Checks every saved value (team names with the rules of `core/setup.ts`) and saves on every change | done (M2, M4, M6, i18n) |
-| `services/storage.service.ts` | Safe load/save/clear of localStorage (never throws); deletes a saved game written by a different app version and reports it as `outdated` (TECHNICAL §7.1) | done (M2) |
+| `services/storage.service.ts` | Safe load/save/clear of localStorage (never throws); deletes a saved game written by a different app version and reports it as `outdated` (TECHNICAL §7.1). Remembers what this copy of the app last read or wrote, so `savedDataChangedElsewhere()` tells when another copy (a second tab, an older page) changed it | done (M2, fix) |
 | `services/packs.service.ts` | Pack list from `virtual:pack-index`, packs for a language (else English), and loading a pack's cards on demand (each pack once, checked again) | done (M2) |
 | `services/feedback.service.ts` | Plays the sounds of `sounds.config.ts` with the Web Audio API (at any pitch, for the streak) and vibrates; wakes the audio on every tap while it isn't running (phones allow sound only after a tap, and iPhones put it back to sleep after a call or an app switch); silent when Sound is off | done (M4) |
 | `services/wakeLock.service.ts` | Keeps the screen on during a turn (asks again when the page comes back); fails silently | done (M4) |
-| `services/pageVisibility.service.ts` | Calls the app when the page goes to the background (screen locked, other app, closing) | done (M4) |
+| `services/pageVisibility.service.ts` | Calls the app when the page goes to the background (screen locked, other app, closing) and when it is shown again (back from the background, or brought back by Back / Forward from the browser's memory); reloads the page | done (M4, fix) |
 | `services/backGuard.service.ts` | Keeps one extra browser history entry outside Home (and on Home while an overlay is open), so the Back button calls the app instead of leaving the site (TECHNICAL §5.2). `App.vue` decides when it's needed and what Back does | done (M3) |
 | `services/language.service.ts` | The phone's languages, most preferred first (read once at start), and the page's language (`<html lang>`, for screen readers) | done (i18n) |
 | `composables/useCountdown.ts` | The 3-2-1 number, the seconds left, the part of the turn left (for the timer ring) and "last 5 seconds", recomputed from the turn's timestamps on every clock tick; tells the store when the time is up | done (M3, early from M4) |
@@ -261,7 +275,7 @@ flowchart LR
 | `tests/core/validation.test.ts` | Pack, saved-game and setup checks: valid data passes, each kind of mistake is caught | done (M2) |
 | `tests/packs.test.ts` | Every real pack file is valid, matches its folder and file name, has a unique id and is in the pack index; v1 has 2 non-adult English packs of 60+ cards | done (M2) |
 | `tests/i18n.test.ts` | Every language has all the texts of `en.ts`, none empty, same placeholders; `t()` placeholders, plurals (also Italian ones) and fallbacks; matching the phone's language; default team names | done (M2, i18n) |
-| `tests/services/storage.service.test.ts` | Save/load, version check (`outdated`), corrupted or blocked storage never crashes | done (M2) |
+| `tests/services/storage.service.test.ts` | Save/load, version check (`outdated`), corrupted or blocked storage never crashes, changes made by another copy of the app are noticed (two copies of the service) | done (M2, fix) |
 | `tests/services/packs.service.test.ts` | Pack list, language fallback, lazy loading of cards (each pack once) | done (M2) |
 | `tests/stores/settings.store.test.ts` | Defaults, bad saved values fall back to defaults, every change is saved and read back, packs switched off and on (the last one stays on; 18+ packs all may be off, kept after a reload), last Setup choices never keep adult packs, the phone's language only on the first start, Italian packs only in Italian | done (M2, M6, i18n) |
 | `tests/stores/game.store.test.ts` | The M2 check: start a game, play turns, "reload", Continue (paused with the right time left), outdated and corrupted saves, Home, End game, Play again. Also what the screens show: card count for Setup, review list and points, scores, "18+ in play" (kept by Play again, never remembered) | done (M2, M3, M6) |

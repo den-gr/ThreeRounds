@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Root component (TECHNICAL §5): shows the screen for the app screen or game phase, with the
 // overlays on top (☰ menu, Tutorial, Settings, Practice, dialogs; their logic and the Back button's
-// are in useOverlays). Also plays the game's sounds and pauses a turn when the page goes to the
-// background (§7.2).
+// are in useOverlays). Also plays the game's sounds, pauses a turn when the page goes to the
+// background (§7.2), and reloads when it comes back out of date (§7.1).
 import { IconMenu2 } from '@tabler/icons-vue'
 import { computed, onUnmounted, type Component } from 'vue'
 import BaseButton from '@/components/BaseButton.vue'
@@ -23,7 +23,8 @@ import TurnPausedScreen from '@/screens/TurnPausedScreen.vue'
 import TurnPlayScreen from '@/screens/TurnPlayScreen.vue'
 import TurnReadyScreen from '@/screens/TurnReadyScreen.vue'
 import TurnSummaryScreen from '@/screens/TurnSummaryScreen.vue'
-import { onPageHidden } from '@/services/pageVisibility.service'
+import { onPageHidden, onPageShown, reloadPage } from '@/services/pageVisibility.service'
+import { savedDataChangedElsewhere } from '@/services/storage.service'
 import { useGameStore } from '@/stores/game.store'
 
 const store = useGameStore()
@@ -43,8 +44,17 @@ const {
 
 // Screen locked or another app: a running turn pauses and keeps its time; during the 3-2-1 it goes
 // back to Ready (TECHNICAL §7.2).
-const stopListening = onPageHidden(() => store.pauseTurn())
-onUnmounted(stopListening)
+const stopWatchingHidden = onPageHidden(() => store.pauseTurn())
+// Back on screen: if another copy of the app (a second tab, or an older page that Back brought
+// back from the browser's memory) changed the saved game meanwhile, this copy is out of date. It
+// reloads, so it opens on Home with Continue game, like after any reload (TECHNICAL §7.1).
+const stopWatchingShown = onPageShown(() => {
+  if (savedDataChangedElsewhere()) reloadPage()
+})
+onUnmounted(() => {
+  stopWatchingHidden()
+  stopWatchingShown()
+})
 
 const PHASE_SCREENS: Record<GamePhase, Component> = {
   turnReady: TurnReadyScreen,
