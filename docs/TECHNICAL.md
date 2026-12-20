@@ -210,7 +210,8 @@ three-rounds/
 │   │   ├── ScoreBoard.vue        # Game end table: a column per round
 │   │   ├── TeamScores.vue        # Two team columns (Ready, Round end)
 │   │   ├── TeamFields.vue        # One team in Setup: name field + player stepper
-│   │   ├── ChoiceChip.vue        # Toggle chip for Setup choices (card count, packs)
+│   │   ├── ChoiceChip.vue        # Toggle chip for choices (Setup packs, Settings language)
+│   │   ├── RangeSlider.vue       # Slider for a number with its ends (Setup: number of cards)
 │   │   ├── BaseButton.vue
 │   │   └── gameDisplay.ts        # Team icons and round icons/texts shared by the components
 │   ├── assets/
@@ -570,7 +571,8 @@ Build in this order. Each milestone ends with something that runs, a commit, and
 Card packs are written separately from the code (they can be drafted with Claude Code). They must be **original lists**, not copied from the commercial game. v1 needs at least 2 non-adult English packs of 60+ cards. It has three (Movies and Animals 120 cards, Famous people 111) and one 18+ pack (After Dark, 75 cards).
 
 ### 14.2 Manual test checklist (run on a real iPhone and a real Android phone)
-- Full game, 2 vs 2 and 4 vs 3, 30 and 50 cards.
+- Full game, 2 vs 2 and 4 vs 3, 20 and 50 cards.
+- Number of cards slider: drag it with a thumb; only one 40-card pack → it ends at 40; packs with 20–24 cards → it can't move; fewer than 20 or no pack → slider greyed out where it was, Start off with a message; select a pack again → the knob, the fill and the number agree; choose 50, remove packs, add them back → 50 again.
 - Reload the page in every phase; close and reopen the browser mid-turn; lock the screen mid-turn → Paused with the correct remaining time.
 - Reload during the 3-2-1 countdown → back to Ready.
 - Swipe right/left, fast flicks, slow drags released early, vertical drags, edge swipes on iPhone Safari (no Back navigation), double swipes (counted once).

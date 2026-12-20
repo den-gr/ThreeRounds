@@ -3,15 +3,12 @@
 // checked and a missing or invalid one falls back to its default.
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import {
-  CARD_COUNT_OPTIONS,
-  DEFAULT_CARD_COUNT,
-  DEFAULT_PLAYERS_PER_TEAM,
-} from '@/config/game.config'
+import { DEFAULT_CARD_COUNT, DEFAULT_PLAYERS_PER_TEAM } from '@/config/game.config'
 import { DEFAULT_LOCALE, isSupportedLocale, type Locale } from '@/config/locales.config'
 import {
   cleanTeamName,
   copyTeams,
+  isValidCardCount,
   isValidPlayerCount,
   switchedOnAdultPacks,
   switchedOnPacks,
@@ -82,9 +79,6 @@ function cleanTeam(value: unknown, fallback: Team): Team {
   }
 }
 
-const isCardCountOption = (value: unknown): value is number =>
-  CARD_COUNT_OPTIONS.some((option) => option === value)
-
 /** Settings from saved data of any shape: each field is kept only if it is valid. */
 export function sanitizeSettings(raw: unknown): AppSettings {
   const defaults = defaultSettings()
@@ -95,7 +89,7 @@ export function sanitizeSettings(raw: unknown): AppSettings {
   return {
     uiLocale: isSupportedLocale(raw.uiLocale) ? raw.uiLocale : defaults.uiLocale,
     lastPackIds: nonAdultPackIds(raw.lastPackIds),
-    cardCount: isCardCountOption(raw.cardCount) ? raw.cardCount : defaults.cardCount,
+    cardCount: isValidCardCount(raw.cardCount) ? raw.cardCount : defaults.cardCount,
     teams: [cleanTeam(teams[0], defaults.teams[0]), cleanTeam(teams[1], defaults.teams[1])],
     soundOn: bool(raw.soundOn, defaults.soundOn),
     packsOff: existingPackIds(raw.packsOff),

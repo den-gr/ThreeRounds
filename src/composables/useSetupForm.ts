@@ -3,14 +3,15 @@
 // is allowed. Choices stay in the form until Start is pressed.
 import { computed, ref, watch } from 'vue'
 import {
-  CARD_COUNT_OPTIONS,
+  MAX_CARD_COUNT,
+  MIN_CARD_COUNT,
   MIN_CARDS_TO_START,
   RECOMMENDED_MAX_PLAYERS,
 } from '@/config/game.config'
 import {
   cleanTeamName,
   defaultPackIds,
-  fitCardCount,
+  maxCardCount,
   setupProblem,
   tooManyPlayers,
 } from '@/core/setup'
@@ -68,17 +69,29 @@ export function useSetupForm() {
     { immediate: true },
   )
 
-  /** The card count used: the chosen one, or less if the packs can't fill it. */
-  const cardCount = computed(() =>
-    poolSize.value === null
-      ? chosenCardCount.value
-      : fitCardCount(chosenCardCount.value, poolSize.value),
+  /** No pack chosen, or too few cards for any game: Start is refused and a message says why. */
+  const tooFewCards = computed(() => poolSize.value !== null && poolSize.value < MIN_CARDS_TO_START)
+  /**
+   * The slider's end: what the chosen packs can fill (43 cards → 40). While the cards are being
+   * counted, `poolSize` still holds the last count, so the slider doesn't jump meanwhile. With too
+   * few cards it keeps its full length (greyed out), so it doesn't shrink to "20 … 20" and grow
+   * back when a pack is chosen again.
+   */
+  const maxCount = computed(() =>
+    poolSize.value === null || tooFewCards.value ? MAX_CARD_COUNT : maxCardCount(poolSize.value),
   )
-  const isCountAvailable = (count: number) => poolSize.value === null || count <= poolSize.value
-  /** Some card counts are unavailable: Setup explains why. */
-  const countsLimited = computed(
-    () => !isCountAvailable(CARD_COUNT_OPTIONS[CARD_COUNT_OPTIONS.length - 1] ?? 0),
-  )
+  /**
+   * The card count used: the chosen one, or less if the packs can't fill it. The choice itself is
+   * kept, so it comes back when more packs are chosen.
+   */
+  const cardCount = computed(() => Math.min(chosenCardCount.value, maxCount.value))
+  /** Nothing to choose: too few cards, or only enough for the minimum. */
+  const sliderLocked = computed(() => tooFewCards.value || maxCount.value <= MIN_CARD_COUNT)
+  /**
+   * The packs limit the slider: Setup says how many cards they have. (With too few cards for a
+   * game the slider keeps its length, and the problem message says it instead.)
+   */
+  const countsLimited = computed(() => maxCount.value < MAX_CARD_COUNT)
 
   /** The setup as the game will use it: names cleaned, card count fitted to the packs. */
   const result = computed<GameSetup>(() => {
@@ -147,7 +160,8 @@ export function useSetupForm() {
     packIds,
     chosenCardCount,
     cardCount,
-    isCountAvailable,
+    maxCount,
+    sliderLocked,
     countsLimited,
     teams,
     defaultNames,

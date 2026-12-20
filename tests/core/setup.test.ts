@@ -2,19 +2,23 @@
 // packs switched on in Settings, and the reasons Start is refused (GAMEPLAY §3, §9).
 import { describe, expect, it } from 'vitest'
 import {
-  CARD_COUNT_OPTIONS,
+  CARD_COUNT_STEP,
+  DEFAULT_CARD_COUNT,
+  MAX_CARD_COUNT,
   MAX_PLAYERS_PER_TEAM,
+  MIN_CARD_COUNT,
+  MIN_CARDS_TO_START,
   MIN_PLAYERS_PER_TEAM,
   RECOMMENDED_MAX_PLAYERS,
   TEAM_NAME_MAX_LENGTH,
 } from '@/config/game.config'
 import {
-  availableCardCounts,
   cleanTeamName,
   copyTeams,
   defaultPackIds,
-  fitCardCount,
+  isValidCardCount,
   isValidPlayerCount,
+  maxCardCount,
   sameTeamNames,
   setupProblem,
   switchedOnAdultPacks,
@@ -47,18 +51,40 @@ const setup = (changes: Partial<GameSetup> = {}): GameSetup => ({
   ...changes,
 })
 
-describe('card counts', () => {
-  it('offers only the counts the packs can fill', () => {
-    expect(availableCardCounts(100)).toEqual([...CARD_COUNT_OPTIONS])
-    expect(availableCardCounts(45)).toEqual([30, 40])
-    expect(availableCardCounts(29)).toEqual([])
+describe('card counts (the slider)', () => {
+  it('accepts only whole counts from the minimum to the maximum, on a step', () => {
+    expect(isValidCardCount(MIN_CARD_COUNT)).toBe(true)
+    expect(isValidCardCount(MIN_CARD_COUNT + CARD_COUNT_STEP)).toBe(true)
+    expect(isValidCardCount(MAX_CARD_COUNT)).toBe(true)
+    expect(isValidCardCount(DEFAULT_CARD_COUNT)).toBe(true)
+    expect(isValidCardCount(MIN_CARD_COUNT - CARD_COUNT_STEP)).toBe(false)
+    expect(isValidCardCount(MAX_CARD_COUNT + CARD_COUNT_STEP)).toBe(false)
+    expect(isValidCardCount(MIN_CARD_COUNT + 1)).toBe(false) // between two steps
+    expect(isValidCardCount(22.5)).toBe(false)
+    expect(isValidCardCount('40')).toBe(false)
   })
 
-  it("keeps the players' choice when possible, else the largest count that fits", () => {
-    expect(fitCardCount(40, 100)).toBe(40)
-    expect(fitCardCount(50, 45)).toBe(40)
-    expect(fitCardCount(50, 30)).toBe(30)
-    expect(fitCardCount(40, 10)).toBe(CARD_COUNT_OPTIONS[0])
+  it('ends the slider at the maximum when the packs have more cards', () => {
+    expect(maxCardCount(MAX_CARD_COUNT)).toBe(MAX_CARD_COUNT)
+    expect(maxCardCount(300)).toBe(MAX_CARD_COUNT)
+  })
+
+  it('ends it at the largest step the packs can fill', () => {
+    expect(maxCardCount(40)).toBe(40) // a 40-card pack alone: up to 40
+    expect(maxCardCount(43)).toBe(40) // rounded down to a step
+    expect(maxCardCount(49)).toBe(45)
+    expect(maxCardCount(24)).toBe(MIN_CARD_COUNT) // only one value left
+  })
+
+  it('never ends it below the minimum, even with too few cards (Start is refused then)', () => {
+    expect(maxCardCount(MIN_CARD_COUNT - 1)).toBe(MIN_CARD_COUNT)
+    expect(maxCardCount(0)).toBe(MIN_CARD_COUNT)
+  })
+
+  it('gives only valid counts, whatever the number of cards', () => {
+    for (let pool = 0; pool <= MAX_CARD_COUNT + CARD_COUNT_STEP; pool++) {
+      expect(isValidCardCount(maxCardCount(pool))).toBe(true)
+    }
   })
 })
 
@@ -167,7 +193,7 @@ describe('setupProblem', () => {
 
   it('names the first reason Start is refused', () => {
     expect(setupProblem(setup({ packIds: [] }), 0)).toBe('noPacks')
-    expect(setupProblem(setup(), 29)).toBe('notEnoughCards')
+    expect(setupProblem(setup(), MIN_CARDS_TO_START - 1)).toBe('notEnoughCards')
     expect(setupProblem(setup({ cardCount: 50 }), 45)).toBe('cardCountTooHigh')
     const sameNames = setup({
       teams: [

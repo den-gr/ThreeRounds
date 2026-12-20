@@ -1,8 +1,10 @@
 // Setup rules (GAMEPLAY §3, §9): which packs are switched on and can be chosen, card counts, team
 // names and sizes, and whether Start is allowed. Used by Setup, Practice and the settings store.
 import {
-  CARD_COUNT_OPTIONS,
+  CARD_COUNT_STEP,
+  MAX_CARD_COUNT,
   MAX_PLAYERS_PER_TEAM,
+  MIN_CARD_COUNT,
   MIN_CARDS_TO_START,
   MIN_PLAYERS_PER_TEAM,
   RECOMMENDED_MAX_PLAYERS,
@@ -14,19 +16,26 @@ import type { GameSetup, PackInfo, Team } from './types.ts'
 /** Why Start isn't allowed. Each has its own message in Setup. */
 export type SetupProblem = 'noPacks' | 'notEnoughCards' | 'cardCountTooHigh' | 'sameTeamNames'
 
-/** The card counts the chosen packs can fill (`poolSize` = their different cards). */
-export function availableCardCounts(poolSize: number): number[] {
-  return CARD_COUNT_OPTIONS.filter((count) => count <= poolSize)
+/** A card count the slider can show: from the minimum to the maximum, on a step. */
+export function isValidCardCount(count: unknown): count is number {
+  return (
+    typeof count === 'number' &&
+    Number.isInteger(count) &&
+    count >= MIN_CARD_COUNT &&
+    count <= MAX_CARD_COUNT &&
+    (count - MIN_CARD_COUNT) % CARD_COUNT_STEP === 0
+  )
 }
 
 /**
- * The card count to use: the players' choice if the packs can fill it, else the largest count
- * they can fill. With too few cards for any count, the smallest one (Start is refused anyway).
+ * The slider's end for packs with `poolSize` different cards: the largest step they can fill
+ * (43 cards → 40), at most the maximum. Never below the minimum: with fewer cards than that, the
+ * slider can't move and Start is refused. A larger choice is lowered to it, not forgotten.
  */
-export function fitCardCount(chosen: number, poolSize: number): number {
-  const available = availableCardCounts(poolSize)
-  if (available.includes(chosen)) return chosen
-  return available[available.length - 1] ?? CARD_COUNT_OPTIONS[0]
+export function maxCardCount(poolSize: number): number {
+  const fillable = Math.min(poolSize, MAX_CARD_COUNT) - MIN_CARD_COUNT
+  if (fillable <= 0) return MIN_CARD_COUNT
+  return MIN_CARD_COUNT + Math.floor(fillable / CARD_COUNT_STEP) * CARD_COUNT_STEP
 }
 
 /** A copy of both teams, so two places never share (and change) the same team objects. */

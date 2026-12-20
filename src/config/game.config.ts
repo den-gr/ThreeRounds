@@ -14,10 +14,16 @@ export const GAME_RULES: GameRules = {
   roundCount: ROUND_COUNT,
 }
 
-/** Number of cards per game the players can choose from. The smallest is also the minimum to start. */
-export const CARD_COUNT_OPTIONS = [30, 40, 50] as const
+/**
+ * Number of cards per game, chosen with a slider (GAMEPLAY §3): from the minimum to the maximum,
+ * in steps. The default must be one of the slider's values.
+ */
+export const MIN_CARD_COUNT = 20
+export const MAX_CARD_COUNT = 50
+export const CARD_COUNT_STEP = 5
 export const DEFAULT_CARD_COUNT = 40
-export const MIN_CARDS_TO_START = CARD_COUNT_OPTIONS[0]
+/** The chosen packs need at least this many different cards for a game. */
+export const MIN_CARDS_TO_START = MIN_CARD_COUNT
 
 /** Always two teams (GAMEPLAY §2); the types hold them as a pair, this is for texts and sums. */
 export const TEAM_COUNT = 2

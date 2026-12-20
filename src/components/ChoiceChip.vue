@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// A toggle chip for Setup (STYLE §8: card count and pack chips). Built on a real radio button or
-// checkbox, so it works with the keyboard and screen readers; only its look is a pill.
+// A toggle chip for choices (STYLE §8: the pack chips in Setup, the language in Settings). Built on
+// a real radio button or checkbox, so it works with the keyboard and screen readers; only its look
+// is a pill.
 import { IconCheck } from '@tabler/icons-vue'
 
 defineProps<{ type: 'radio' | 'checkbox'; checked: boolean; disabled?: boolean; name?: string }>()

@@ -2,7 +2,7 @@
 // first start, packs switched on and off (18+ ones too), never remembering adult packs.
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_CARD_COUNT } from '@/config/game.config'
+import { DEFAULT_CARD_COUNT, MIN_CARD_COUNT } from '@/config/game.config'
 import { STORAGE_KEYS } from '@/config/storage.config'
 import type { PackInfo } from '@/core/types'
 import { locale, setLocale } from '@/i18n'
@@ -53,7 +53,7 @@ describe('sanitizeSettings', () => {
     const result = sanitizeSettings({
       uiLocale: 'xx', // not supported
       lastPackIds: ['en-movies', 'xx-gone', adultPack.id, 7],
-      cardCount: 35, // not an option
+      cardCount: 37, // not a step of the slider
       teams: [
         { name: '  Cats  ', playerCount: 3 },
         { name: '', playerCount: 99 },
@@ -70,6 +70,12 @@ describe('sanitizeSettings', () => {
       soundOn: false,
       packsOff: ['en-animals', adultPack.id], // an 18+ pack switched off stays off
     })
+  })
+
+  it('keeps any card count of the slider, also the ones the old chips did not have', () => {
+    expect(sanitizeSettings({ cardCount: MIN_CARD_COUNT }).cardCount).toBe(MIN_CARD_COUNT)
+    expect(sanitizeSettings({ cardCount: 25 }).cardCount).toBe(25)
+    expect(sanitizeSettings({ cardCount: 30 }).cardCount).toBe(30) // saved by older versions
   })
 })
 

@@ -1,15 +1,16 @@
 <script setup lang="ts">
-// Setup (GAMEPLAY §3, STYLE §8): white panels on paper for the teams, the number of cards and the
-// card packs (as chips), the 18+ group behind an age confirmation, Try the controls, then Start at
-// the bottom. The form logic lives in useSetupForm.
+// Setup (GAMEPLAY §3, STYLE §8): white panels on paper for the teams, the card packs (as chips) with
+// the 18+ group behind an age confirmation, then the number of cards (a slider the packs limit),
+// Try the controls, and Start at the bottom. The form logic lives in useSetupForm.
 import { IconArrowLeft, IconChevronDown } from '@tabler/icons-vue'
 import { ref } from 'vue'
 import BaseButton from '@/components/BaseButton.vue'
 import ChoiceChip from '@/components/ChoiceChip.vue'
 import PackLabel from '@/components/PackLabel.vue'
+import RangeSlider from '@/components/RangeSlider.vue'
 import TeamFields from '@/components/TeamFields.vue'
 import { useSetupForm } from '@/composables/useSetupForm'
-import { CARD_COUNT_OPTIONS } from '@/config/game.config'
+import { CARD_COUNT_STEP, MIN_CARD_COUNT } from '@/config/game.config'
 import { t } from '@/i18n'
 import ConfirmDialog from '@/overlays/ConfirmDialog.vue'
 import { useGameStore } from '@/stores/game.store'
@@ -24,7 +25,8 @@ const {
   packIds,
   chosenCardCount,
   cardCount,
-  isCountAvailable,
+  maxCount,
+  sliderLocked,
   countsLimited,
   teams,
   defaultNames,
@@ -74,27 +76,6 @@ function confirmAge(): void {
     </section>
 
     <section class="panel">
-      <h2 class="section-title">{{ t('setup.cards') }}</h2>
-      <div class="chips">
-        <!-- Checked = the count really used, which may be lower than the one chosen. -->
-        <ChoiceChip
-          v-for="count in CARD_COUNT_OPTIONS"
-          :key="count"
-          type="radio"
-          name="card-count"
-          :checked="cardCount === count"
-          :disabled="!isCountAvailable(count)"
-          @change="chosenCardCount = count"
-        >
-          {{ count }}
-        </ChoiceChip>
-      </div>
-      <p v-if="countsLimited && poolSize !== null" class="muted small">
-        {{ t('setup.poolSize', { count: poolSize }) }}
-      </p>
-    </section>
-
-    <section class="panel">
       <h2 class="section-title">{{ t('setup.packs') }}</h2>
       <div class="chips">
         <ChoiceChip
@@ -135,6 +116,27 @@ function confirmAge(): void {
           </div>
         </template>
       </template>
+    </section>
+
+    <!-- Below the packs: the packs decide how far the slider goes. -->
+    <section class="panel">
+      <div class="cards-heading">
+        <h2 class="section-title">{{ t('setup.cards') }}</h2>
+        <span class="card-count" aria-hidden="true">{{ cardCount }}</span>
+      </div>
+      <!-- Shows the count really used, which may be lower than the one chosen (kept for later). -->
+      <RangeSlider
+        :model-value="cardCount"
+        :label="t('setup.cards')"
+        :min="MIN_CARD_COUNT"
+        :max="maxCount"
+        :step="CARD_COUNT_STEP"
+        :disabled="sliderLocked"
+        @update:model-value="chosenCardCount = $event"
+      />
+      <p v-if="countsLimited && poolSize !== null" class="muted small">
+        {{ t('setup.poolSize', { count: poolSize }) }}
+      </p>
     </section>
 
     <BaseButton variant="link" @click="emit('practice')">{{ t('setup.tryControls') }}</BaseButton>
@@ -187,5 +189,17 @@ function confirmAge(): void {
 
 .adult-toggle {
   align-self: flex-start;
+}
+
+.cards-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.card-count {
+  font-size: var(--font-heading);
+  line-height: var(--line-height-card);
 }
 </style>

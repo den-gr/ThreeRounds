@@ -33,7 +33,7 @@ Two teams play on one phone, passing it around. A deck of cards (words or names)
 |---|---|---|
 | Card language | Not shown in setup for now: always the UI language, or English if that language has no packs (TECHNICAL §6) | UI language, else English |
 | Card packs | One or more packs of the card language that are switched on in Settings (§9) | Last used **non-adult** packs, else all non-adult packs switched on |
-| Number of cards | 30 / 40 / 50 | Last used, else **40** |
+| Number of cards | A slider from 20 to 50, in steps of 5, limited by the chosen packs | Last used, else **40** |
 | Players in Team A | 2–8 | Last used, else 2 |
 | Players in Team B | 2–8 | Last used, else 2 |
 | Team names | Editable text, 1–16 characters | Last used, else "Team A" / "Team B" (from i18n). A default name follows the UI language ("Squadra A" in Italian) |
@@ -42,7 +42,8 @@ Two teams play on one phone, passing it around. A deck of cards (words or names)
 Rules:
 - **Players:** min 2 per team (4 total), max 8 per team (16 total). From 13 players up, show a soft hint: "Recommended up to 12 players". **Teams may be uneven** (e.g. 4 vs 3).
 - **Team names:** empty names fall back to the default; the two names can't be identical (names that differ only in upper/lower case, accents or spaces count as identical).
-- **Cards available:** if the selected packs (after removing duplicates) contain fewer cards than the chosen number, the larger options are unavailable and a message explains why. Start is unavailable if fewer than 30 cards are available or no pack is selected.
+- **Cards available:** the slider ends at what the selected packs (after removing duplicates) can fill, rounded down to a step of 5 (packs with 43 different cards → up to 40), never above 50. When the slider is shorter than 50, a line says how many different cards the packs have. If the players chose more than the packs can fill, the slider shows the largest count that fits, and their choice comes back when they select more packs.
+- **Too few cards:** with 20 to 24 different cards, the slider can't move (20 cards). With fewer than 20, or no pack selected, the slider is greyed out and stays as it was (so it doesn't jump when a pack is selected again), Start is unavailable and a message explains why.
 - **Starting team:** chosen at random and announced on the first Ready screen ("Team B starts!").
 - **Drawing:** N cards drawn fully at random from the combined selected packs. No memory of previous games.
 
@@ -221,7 +222,7 @@ flowchart TD
 | 2 | Player names | Not in v1; anonymous player numbers with rotation. Names + statistics later |
 | 3 | Rounds | Free description → one word → mime; same deck, reshuffled each round |
 | 4 | Turn length | 30 s in all rounds |
-| 5 | Cards per game | 30 / 40 / 50, default 40, only from packs, fully random |
+| 5 | Cards per game | 20 to 50 in steps of 5 (a slider limited by the chosen packs), default 40, only from packs, fully random |
 | 6 | Controls | Swipe right = Guessed, swipe left = Skip, equivalent buttons, a sound for every action |
 | 7 | Skips | Unlimited, skipped cards loop back; no effect when one card is left |
 | 8 | Mistakes | No Undo. The review after every turn is the only correction; an unticked card can't be replayed in the same turn. Points count on Confirm |
