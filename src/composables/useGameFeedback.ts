@@ -1,5 +1,6 @@
 // Plays the sound and vibration of each game event (STYLE §7) by comparing the game before and
-// after every store action: a card guessed or skipped, time up, a review tick, round and game end.
+// after every store action: a card guessed or skipped, an Undo, time up, a review tick, round and
+// game end.
 // Kept out of the store, so the store stays about state only. The clock sounds (3-2-1, last
 // seconds) are on the Play screen, which owns the clock.
 import { watch } from 'vue'
@@ -31,6 +32,11 @@ function playChange(game: GameState, before: GameState): void {
       playSound('skip')
       vibrate('skip')
     }
+    return
+  }
+  // Undo took the last action back.
+  if (turn && beforeTurn && turn.log.length < beforeTurn.log.length) {
+    playSound('undo')
     return
   }
   if (before.phase === 'turnPlay' && game.phase === 'turnSummary') {

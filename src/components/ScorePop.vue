@@ -12,17 +12,21 @@ const props = defineProps<{
   count: number
 }>()
 
+/** The "+1"s in the air, each with its own key (a count can repeat after an Undo). */
 const pops = ref<number[]>([])
+let nextPop = 0
 /** Changes on every guess: re-creating the pill restarts its bump. */
 const bumps = ref(0)
 
+// Only a guess pops: an Undo lowers the count quietly.
 watch(
   () => props.count,
   (count, before) => {
     if (count <= before) return
     bumps.value++
-    pops.value.push(count)
-    setTimeout(() => (pops.value = pops.value.filter((pop) => pop !== count)), SCORE_POP_MS)
+    const key = nextPop++
+    pops.value.push(key)
+    setTimeout(() => (pops.value = pops.value.filter((pop) => pop !== key)), SCORE_POP_MS)
   },
 )
 </script>

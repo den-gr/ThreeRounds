@@ -61,6 +61,15 @@ export const SOUNDS = {
       { frequency: 262, start: 0.22, length: 0.35 },
     ],
   },
+  /** Undo: two soft notes stepping down, like rewinding. */
+  undo: {
+    wave: 'sine',
+    volume: 0.18,
+    notes: [
+      { frequency: 784, start: 0, length: 0.08 },
+      { frequency: 587, start: 0.07, length: 0.12 },
+    ],
+  },
   /** Unticking (or ticking again) a card in the review. */
   pop: {
     wave: 'sine',

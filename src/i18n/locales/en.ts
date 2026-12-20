@@ -122,6 +122,7 @@ export const en = {
     swipe: 'Swipe the card, or tap the buttons under it:',
     swipeRight: 'Right, or Guessed: your team got it.',
     swipeLeft: 'Left, or Skip: the card goes back and comes again later.',
+    undo: 'Wrong swipe? Tap the round arrow under the timer right away: the card comes back.',
     timeLimit: 'A guess counts only if it is swiped before the timer reaches 0.',
     reviewTitle: 'Check the turn',
     review:
@@ -153,6 +154,9 @@ export const en = {
     timeLeft: { one: '{count} second left', other: '{count} seconds left' },
     skip: 'Skip',
     guessed: 'Guessed',
+    /** Read out for the Undo button under the timer. */
+    undoGuessed: 'Undo the last Guessed',
+    undoSkip: 'Undo the last Skip',
     /** Floats up from the team pill on each guess. */
     plusOne: '+1',
   },

@@ -3,7 +3,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { APP_VERSION } from '@/config/app.config'
-import { COUNTDOWN_MS, ROUND_COUNT, TURN_DURATION_MS } from '@/config/game.config'
+import { COUNTDOWN_MS, GAME_RULES, ROUND_COUNT, TURN_DURATION_MS } from '@/config/game.config'
 import { STORAGE_KEYS } from '@/config/storage.config'
 import type { GameSetup } from '@/core/types'
 import { useGameStore } from '@/stores/game.store'
@@ -99,6 +99,35 @@ describe('what the screens show', () => {
     store.toggleReviewCard(first?.id ?? '')
     expect(store.reviewCards[0]?.counted).toBe(false)
     expect(store.reviewPoints).toBe(1)
+  })
+
+  it('offers Undo for a moment after an action, then takes that one action back and saves it', async () => {
+    const store = useGameStore()
+    await store.startGame(setup)
+    store.startTurn()
+    vi.advanceTimersByTime(COUNTDOWN_MS)
+    const first = store.currentCard
+    expect(store.undoableAt(Date.now())).toBeUndefined() // nothing done yet
+    store.guess()
+    expect(store.undoableAt(Date.now())).toMatchObject({ cardId: first?.id, action: 'guessed' })
+    expect(store.undoableAt(Date.now() + GAME_RULES.undoWindowMs)).toBeUndefined() // too late
+
+    expect(store.undo()).toBe(true)
+    expect(store.currentCard).toEqual(first)
+    expect(store.game?.turn?.log).toHaveLength(0)
+    expect(reload().game?.turn?.log).toHaveLength(0) // saved like any other change
+  })
+
+  it('undoes only the last action, once', async () => {
+    const store = useGameStore()
+    await store.startGame(setup)
+    store.startTurn()
+    vi.advanceTimersByTime(COUNTDOWN_MS)
+    store.guess()
+    store.skip()
+    expect(store.undo()).toBe(true)
+    expect(store.undo()).toBe(false)
+    expect(store.game?.turn?.log.map((entry) => entry.action)).toEqual(['guessed'])
   })
 
   it('computes the scores per round and the totals from the confirmed turns', async () => {

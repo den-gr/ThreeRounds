@@ -115,6 +115,7 @@ Font sizes are written in `rem` (1 rem = 16 px at the phone's default text size)
 | `--size-tap` | 48 px | Minimum tap target |
 | `--size-timer` | 2.5 × `--font-timer` (≈ 55 px) | Timer ring: sized from its number, so it grows with it |
 | `--size-tick` | 32 px | Round ✓ toggle in the review |
+| `--size-undo` | smaller than `--size-action` (value in `tokens.css`) | The quiet Undo button (§5.1); its tap target is still `--size-tap` |
 | `--size-icon` | 1.2 em | Icons next to text, sized from the text |
 | `--space-edge` | 24 px | Extra side margin of the card stack (§5.3) |
 | `--opacity-disabled` / `--opacity-muted` | 0.45 / 0.75 | Disabled controls / secondary text inside a chip |
@@ -144,9 +145,9 @@ Rules:
 
 ### 5.1 Layout (top to bottom)
 1. Team pill (team strong color, white text, icon, "Team A · P2") on the left; **timer** on the right: white circle with a thin ring in the team's strong color that empties as time runs out, number inside.
-2. Round badge.
+2. Round badge on the left. On the right, under the timer, the **Undo** button, only for a moment after each Guessed or Skip (GAMEPLAY §4.3): a small white circle (`--size-undo`) with a muted ink "back" arrow (Tabler `arrow-back-up`) and a thin muted ring that empties until it goes. Quiet on purpose: no outline, no shadow, no label. It fades in and out, and its place stays reserved, so nothing moves. It's at the top, away from the thumb that swipes, so it's not hit by mistake.
 3. **Card stack** fills the free space, as big as possible: white top card, lilac and blush cards underneath (rotated −5° and +2.5°). Pack name small at the bottom of the card. During the 3-2-1 the top card lies face down (lilac) with the big countdown number on it.
-4. Button row: **Skip** on the left (48 px rose circle, ← arrow) and **Guessed** on the right (48 px sage circle, ✓), each with a small label under it. **No Undo button** (GAMEPLAY §5).
+4. Button row: **Skip** on the left (48 px rose circle, ← arrow) and **Guessed** on the right (48 px sage circle, ✓), each with a small label under it. Undo is not in this row (item 2).
 
 ### 5.2 Swipe
 | Gesture | Result |
@@ -167,6 +168,7 @@ Rules:
   - **Guessed** also bursts a dozen small sage dots and rings from the side the card flies to, a **"+1"** floats up from the team pill in the team color, and the pill gives a small bump.
   - The Guessed chime **rises with the streak** of guesses in a row (§7).
   - Skip refused on the last card (button or ← key): the card gives a short "no" shake.
+  - **Undo**: the card flies back in from the side it left, the way it went, and lands on top; input is locked until it has landed. A guessed card's point goes quietly (no "−1").
 - The buttons and the keys make the card fly exactly like a swipe, so every action looks and sounds the same.
 - Mostly vertical drags are ignored (so a shaky hand during mime does nothing).
 - All thresholds live in `src/config/swipe.config.ts`.
@@ -176,14 +178,14 @@ Rules:
 |---|---|
 | iPhone Safari uses an edge swipe for Back/Forward | The card keeps ≥ 24 px away from the screen edges (the page margin plus `--space-edge`, ≈ 40 px), so swipes start on the card. Installed as a PWA (standalone), there is no browser swipe at all |
 | Pull-to-refresh or page scroll while dragging | `touch-action: none` on the card, `overscroll-behavior: none` on the page |
-| Accidental swipes while miming in round 3 | Threshold + vertical-drag filter; a wrong Guessed is removed in the review |
+| Accidental swipes while miming in round 3 | Threshold + vertical-drag filter; Undo right away, or a wrong Guessed is removed in the review |
 | Some people find swiping awkward | Buttons always visible and equivalent; Practice mode to learn |
 
 ### 5.4 Practice mode look
 It looks like a real game: the same Play screen and components (no copy of the code), full screen on the paper background, sliding up over the screen it was opened from. The differences:
 - A ribbon pill "Practice · nothing counts" where the team pill is.
 - No timer; instead live counters "✓ 4 · ← 2" in a pill where the timer is.
-- The swipe hint "Swipe right = guessed · left = skip" where the round badge is.
+- The swipe hint "Swipe right = guessed · left = skip" where the round badge is (on the left), and the Undo button under the counters, as in a game.
 - On the first card, a looping hint animation: a hand icon drags the card a little right (the "Guessed" stamp shows) then left ("Skip"). It disappears after the first swipe or button tap.
 - One way out: a **Stop practice** button at the very bottom. No Reset.
 
@@ -201,6 +203,7 @@ Medium level: physical where it gives feedback, calm elsewhere.
 | Guessed burst | Sage dots and rings fly out and fade | 650 ms |
 | "+1" pop | Floats up from the team pill and fades; the pill bumps | 700 ms |
 | Skip refused | Short "no" shake | 300 ms |
+| Undo | The card flies back in from the side it left (a fade with Reduce motion); the Undo button fades in and out, and its ring empties in the Undo time (`UNDO_WINDOW_MS`) | Same as the swipe commit |
 | Button press | Moves down 3 px, shadow disappears | 80 ms |
 | 3-2-1 countdown | Big number fades and scales in (1.3 → 1) | 1 s each |
 | Last 5 seconds | Timer ring and number turn danger red, gentle pulse each second | — |
@@ -228,6 +231,7 @@ Sounds tell the other players what's happening without looking at the screen. So
 | Countdown 3-2-1 | Three soft beeps, the last one higher | — |
 | Last 5 seconds | Soft tick each second | — |
 | Time up | Low double tone (clear but not a harsh buzzer) | 300 ms |
+| Undo | Two soft notes stepping down, like rewinding | — |
 | Review: untick (or tick again) a card | Small "pop" | — |
 | Round end | Short three-note phrase | — |
 | Game end | Short melody | — |
@@ -286,7 +290,7 @@ The logo exists in **three versions**, so it stays clear at every size. The over
 | 1 | Look | Grown-up pastel (based on Candy pastel, less cartoon, adult-friendly) | Confirmed |
 | 2 | Font | Patrick Hand; card word switches to Nunito only if the readability test fails | Confirmed |
 | 3 | Swipe direction | Right = Guessed, Left = Skip | Confirmed |
-| 4 | Action buttons | 48 px circles with labels, Skip left, Guessed right, no Undo | Confirmed |
+| 4 | Action buttons | 48 px circles with labels, Skip left, Guessed right. Undo apart: small and quiet, under the timer, only for a moment after each action (was: no Undo) | Confirmed |
 | 5 | Team colors and icons | A: lavender ★ · B: terracotta ⚡ | Confirmed |
 | 6 | Background | Floating cards (alternatives in reserve: blobs, dots, doodles) | Confirmed |
 | 7 | App icon / logo | "Rounds + swipe" in three versions: full, simplified, mini (§9) | Confirmed |

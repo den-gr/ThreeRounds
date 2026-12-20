@@ -19,6 +19,7 @@ export const RULES: GameRules = {
   turnDurationMs: 30_000,
   countdownMs: 3_000,
   roundCount: 3,
+  undoWindowMs: 3_000,
 }
 
 /** Start time used by the tests, and the moments that follow from RULES. */

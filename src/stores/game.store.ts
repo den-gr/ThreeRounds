@@ -12,7 +12,8 @@ import {
   turnPoints,
   winner as findWinner,
 } from '@/core/scoring'
-import type { GameSetup, GameState, ReviewCard } from '@/core/types'
+import type { GameSetup, GameState, ReviewCard, TurnLogEntry } from '@/core/types'
+import { undoableAction, undoLastAction } from '@/core/undo'
 import { findPack, loadPacks } from '@/services/packs.service'
 import { clearSavedGame, saveGame } from '@/services/storage.service'
 import { copySetup, restoreSavedGame } from './savedGame'
@@ -150,6 +151,21 @@ export const useGameStore = defineStore('game', () => {
   const confirmReview = () => apply((state) => engine.confirmReview(state, Math.random))
   const startNextRound = () => apply((state) => engine.startNextRound(state, Math.random))
 
+  /**
+   * The Guessed or Skip that Undo would take back at `now`, if any. A function of the time, not a
+   * computed value: the Play screen asks again on every clock tick, so the button goes on time.
+   */
+  function undoableAt(now: number): TurnLogEntry | undefined {
+    return game.value ? undoableAction(game.value, now) : undefined
+  }
+
+  /** Undo pressed: takes back the last Guessed or Skip. Returns false if it was too late. */
+  function undo(): boolean {
+    const before = game.value
+    apply((state) => undoLastAction(state, Date.now()))
+    return game.value !== before
+  }
+
   return {
     game,
     setup,
@@ -181,5 +197,7 @@ export const useGameStore = defineStore('game', () => {
     toggleReviewCard,
     confirmReview,
     startNextRound,
+    undoableAt,
+    undo,
   }
 })

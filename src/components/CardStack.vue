@@ -2,12 +2,21 @@
 // The card pile (STYLE §5): the top card on two tilted cards. The top card is swiped
 // (useSwipeCard): it follows the finger and the pile below rises, a stamp fades in, and on commit
 // a copy of it flies off (FlyingCard) while the next one springs up (a guess also bursts into sage
-// dots). Face down during the 3-2-1 and while paused; the "back" slot shows something on it. In
-// Practice, a hand can show how to swipe on the first card.
+// dots). After an Undo the card flies back in from the side it left. Face down during the 3-2-1 and
+// while paused; the "back" slot shows something on it. In Practice, a hand can show how to swipe
+// on the first card.
 import { IconHandFinger } from '@tabler/icons-vue'
 import { computed, ref } from 'vue'
 import { useSwipeCard, type SwipeAction } from '@/composables/useSwipeCard'
-import { BURST_MS, FLY_OUT_MS, NEXT_CARD_MS, NUDGE_MS, SPRING_BACK_MS } from '@/config/swipe.config'
+import {
+  BURST_MS,
+  FLY_DISTANCE_RATIO,
+  FLY_OUT_MS,
+  FLY_ROTATE_DEG,
+  NEXT_CARD_MS,
+  NUDGE_MS,
+  SPRING_BACK_MS,
+} from '@/config/swipe.config'
 import CardFace from './CardFace.vue'
 import FlyingCard from './FlyingCard.vue'
 import GuessBurst from './GuessBurst.vue'
@@ -50,14 +59,30 @@ function onCommit(action: SwipeAction, fromX: number): void {
   }
 }
 
+/** The card coming back after an Undo, and the side it comes from; it can't be swiped meanwhile. */
+const returning = ref<SwipeAction | null>(null)
+let returnTimer: ReturnType<typeof setTimeout> | undefined
+
 const { offsetX, rotation, progress, dragging, nudging, fling, handlers } = useSwipeCard({
-  enabled: () => !props.faceDown && props.text !== undefined,
+  enabled: () => !props.faceDown && props.text !== undefined && returning.value === null,
   canSkip: () => props.canSkip === true,
   onCommit,
 })
 
-/** Guessed / Skip from the buttons: the parent calls stack.fling('guessed'). */
-defineExpose({ fling })
+/**
+ * Undo: the card that just left comes back, from the side it flew to. The parent calls this right
+ * after the store took the action back, before the screen is redrawn, so the returning card is
+ * drawn with the right animation. Its flying copy, if still in the air, goes.
+ */
+function comeBack(action: SwipeAction): void {
+  leaving.value = leaving.value.slice(0, -1)
+  returning.value = action
+  clearTimeout(returnTimer)
+  returnTimer = setTimeout(() => (returning.value = null), FLY_OUT_MS)
+}
+
+/** Guessed / Skip from the buttons: the parent calls stack.fling('guessed'); Undo: comeBack. */
+defineExpose({ fling, comeBack })
 
 // The swipe timings come from swipe.config.ts; CSS reads them from these variables.
 const TIMINGS = {
@@ -70,9 +95,15 @@ const TIMINGS = {
 const stackStyle = computed(() => ({ ...TIMINGS, '--drag-progress': Math.abs(progress.value) }))
 /** The hint stops as soon as a finger holds the card. */
 const hinting = computed(() => props.hint === true && !props.faceDown && !dragging.value)
-const topStyle = computed(() => ({
-  transform: `translateX(${offsetX.value}px) rotate(${rotation.value}deg)`,
-}))
+const topStyle = computed(() => {
+  const direction = returning.value === 'guessed' ? 1 : -1
+  return {
+    transform: `translateX(${offsetX.value}px) rotate(${rotation.value}deg)`,
+    // Where a returning card starts: off the side it flew to, as FlyingCard ends.
+    '--return-from-x': `${direction * FLY_DISTANCE_RATIO * 100}%`,
+    '--return-from-rotate': `${direction * FLY_ROTATE_DEG}deg`,
+  }
+})
 </script>
 
 <template>
@@ -82,7 +113,7 @@ const topStyle = computed(() => ({
     <div
       :key="faceDown ? 'back' : cardId"
       class="top"
-      :class="{ 'face-down': faceDown, dragging, nudging, hinting }"
+      :class="{ 'face-down': faceDown, dragging, nudging, hinting, returning }"
       :style="topStyle"
       @pointerdown="handlers.onPointerDown"
       @pointermove="handlers.onPointerMove"
@@ -186,6 +217,15 @@ const topStyle = computed(() => ({
     nudge var(--nudge-duration) var(--ease-out);
 }
 
+/* Undo: the card flies back in from the side it left, the way it went. The entrance stays first
+   again, so removing the class never replays it; the flight back, later in the list, wins while
+   both move the card. */
+.top.returning {
+  animation:
+    card-enter var(--enter-duration) var(--ease-spring),
+    come-back var(--fly-duration) var(--ease-out);
+}
+
 /* Practice hint: the card leans right ("Guessed"), back, left ("Skip"), back. It moves `translate`
    and `rotate`, which add to the card's transform, so the entrance stays first and untouched. */
 .top.hinting {
@@ -214,6 +254,12 @@ const topStyle = computed(() => ({
   }
   to {
     transform: scale(1);
+  }
+}
+
+@keyframes come-back {
+  from {
+    transform: translateX(var(--return-from-x)) rotate(var(--return-from-rotate));
   }
 }
 
@@ -254,6 +300,17 @@ const topStyle = computed(() => ({
   .under-1 {
     transition: none;
     animation: none;
+  }
+
+  /* The returning card fades in instead of flying. */
+  .top.returning {
+    animation: fade-in var(--fly-duration) linear;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
 </style>

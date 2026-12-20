@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // The Tutorial (GAMEPLAY §9): the short rules in a sheet. The goal, teams and turns, the three
-// rounds (with their badges, as in the game), swiping, what to do after breaking a rule and the
-// review. At the bottom Back returns to the screen it was opened from; outside a game, Try the
+// rounds (with their badges, as in the game), swiping and Undo, what to do after breaking a rule
+// and the review. At the bottom Back returns to the screen it was opened from; outside a game, Try the
 // controls opens Practice too.
 import {
   IconAlertCircle,
+  IconArrowBackUp,
   IconArrowLeft,
   IconCards,
   IconCheck,
@@ -86,6 +87,10 @@ const teamsParams = {
       <p class="action-row">
         <span class="action skip"><IconArrowLeft aria-hidden="true" /></span>
         {{ t('tutorial.swipeLeft') }}
+      </p>
+      <p class="action-row">
+        <span class="action undo"><IconArrowBackUp aria-hidden="true" /></span>
+        {{ t('tutorial.undo') }}
       </p>
       <p class="muted">{{ t('tutorial.timeLimit') }}</p>
     </section>
@@ -198,5 +203,11 @@ const teamsParams = {
 
 .skip {
   background: var(--color-skip);
+}
+
+/* As in the game: white and quiet. */
+.undo {
+  background: var(--color-card);
+  color: var(--color-ink-muted);
 }
 </style>

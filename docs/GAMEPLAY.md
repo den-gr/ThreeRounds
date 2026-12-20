@@ -85,7 +85,7 @@ The round rule is shown on the Ready screen before every turn and in small text 
    - **Swipe right / ✓ Guessed**: the card is marked as solved this turn and the next card appears.
    - **Swipe left / ← Skip**: the card goes to the **back of the deck** and the next card appears. Unlimited skips; skipped cards come back once the deck has gone round. If only **one** card is left, Skip does nothing and a left swipe springs back.
    - Every action plays its own sound, so the other players can follow what's happening without seeing the screen (STYLE §7).
-3. **No Undo.** A card marked Guessed by mistake stays guessed for the rest of the turn and can only be removed in the review (§5). A card skipped by mistake needs no fix: it comes back when the deck goes round.
+3. **Undo, for a moment.** Right after a Guessed or a Skip, a small round **Undo** button appears under the timer for a moment (`UNDO_WINDOW_MS` in `game.config.ts`); a thin ring around it empties meanwhile. A tap takes back that one action: the card comes back on top (a guessed card no longer counts) and can be played again; the timer keeps running. Only the **last** action, and only **once**: the button goes after the tap or when its time is up, and the next action brings a fresh one (for that action only). There is nothing to undo once the turn is over: not after 0, and not the guess of the last card, which ends the turn; the review fixes those (§5).
 4. **No manual pause button.** The game pauses automatically only if the page goes to background or reloads (TECHNICAL §7.2).
 5. Last 5 seconds: tick sound and timer color change. At 0: time-up sound + vibration (where supported).
 6. The turn ends when **time runs out** or **the deck becomes empty**. When time runs out, the card on screen goes to the **back of the deck** unsolved, so the next team doesn't start on a card whose clues everyone just heard. A guess counts only if it was swiped or tapped before 0 (stated in the Tutorial).
@@ -103,11 +103,11 @@ Principle: **a point is a card.** A correction never "removes a point"; it **un-
 
 | Situation | How it's fixed |
 |---|---|
-| Card marked Guessed by accident (wrong swipe or tap) | Untick it in the **review**. It goes back to the deck but can't be played again in this turn: that is the small penalty for the mistake |
-| Card skipped by accident | Nothing to fix: it comes back when the deck goes round |
+| Card marked Guessed by accident (wrong swipe or tap) | Tap **Undo** right away: the card is back on top (§4.3). Noticed later: untick it in the **review**. It goes back to the deck but can't be played again in this turn: that is the small penalty for the mistake |
+| Card skipped by accident (the team had guessed it) | Tap **Undo** right away: the card is back on top and can be marked Guessed. Otherwise nothing to fix: it comes back when the deck goes round |
 | Describer broke the rule (said the word, spoke in round 3…) and the team guessed it | Untick the card in the **review** |
 
-There is **no Undo during the turn**. Keeping the turn screen to two actions makes it faster and avoids arguments while the clock runs.
+During the turn, **Undo** takes back only the last action, and only for a moment after it (§4.3): enough to fix a slip of the thumb, too short to reopen arguments while the clock runs. Anything noticed later is fixed in the review.
 
 ### 5.1 Review screen (`turnSummary` phase), after every turn
 - Lists every card solved in this turn, each with a ✓ toggle. Tap to untick → the card will return to the deck. Tap again to re-tick.
@@ -119,8 +119,8 @@ There is **no Undo during the turn**. Keeping the turn screen to two actions mak
 ### 5.2 Consequences for the logic
 - The end-of-round check ("deck empty?") happens **after** Confirm, not when the last card is swiped. Unticking a card in the review can reopen a round that looked finished; the other team then plays it on.
 - Unticked cards are put back into the deck and the deck is **reshuffled**, so they don't come back in a predictable order.
-- Every action in a turn is stored in a turn log (`[{cardId, action: 'guessed' | 'skipped', at, team, playerNumber}]`). The review reads it; future statistics use it.
-- The review is the only place where a turn's result can change.
+- Every action in a turn is stored in a turn log (`[{cardId, action: 'guessed' | 'skipped', at, team, playerNumber}]`). The review reads it; future statistics use it. Undo removes the last entry, as if that action had never happened.
+- Once the turn is over, the review is the only place where its result can change.
 
 ---
 
@@ -152,10 +152,10 @@ After round 3's last Confirm → **Game end** screen:
 A free sandbox where every player can learn to swipe before playing. The phone is passed around and each person tries as long as they like.
 
 - **Where:** before a game only: the Tutorial opened from Home ("Try the controls" button) and Setup. Not from the ☰ menu or the Tutorial during a game: the players are already playing, and a newcomer learns on their first turn.
-- **What:** it looks like a real game: the real Play screen with the real card stack, swipe, buttons, sounds (the Guessed chime rises with the streak, as in a game) and vibration, plus:
+- **What:** it looks like a real game: the real Play screen with the real card stack, swipe, buttons, Undo (same time limit), sounds (the Guessed chime rises with the streak, as in a game) and vibration, plus:
   - a short animated hint on the first card of every practice (a hand dragging the card right → "Guessed", left → "Skip"); the phone is passed around, so each new player sees it,
   - live counters "✓ 4 · ← 2" where the game shows the timer,
-  - **one way out: Stop practice**. Nothing else to press.
+  - **one way out: Stop practice**. No Reset, no menu.
 - **No limits:** no timer, no score, no rounds. Cards loop forever.
 - **Cards:** from the non-adult packs of the card language (the UI language, else English) that are switched on in Settings. When a game exists (in progress, or saved and not yet continued), its cards are **excluded**, so practising never reveals upcoming cards.
 - **No effect on the game:** practice never writes the game or the saved game; it only reads which cards to leave out. Stop practice returns to exactly the screen it was opened from (the Tutorial, if it was opened from there).
@@ -191,12 +191,12 @@ flowchart TD
 | Screen | Phase | Content |
 |---|---|---|
 | Home | (app screen) | Logo, **Continue game** (main button, only if a saved game exists), **New game**, **Tutorial**, **Settings**. If a saved game was deleted because the app was updated, a one-time note says so (TECHNICAL §7.1) |
-| Tutorial | (overlay) | The short rules: the goal (a competitive game: guess as many cards as you can; the team with more points wins), teams and turns (best with 4 to 12 players, more can play), the three round rules (rounds 1 and 2: no word of the card, no part of one, no translation), "broke the rule → skip the card", swipe directions, "a guess counts only before 0", how the review works. At the bottom **Back** returns to the screen it was opened from (from Home: the main menu); opened from Home, a **Try the controls** button also opens Practice (§8) |
+| Tutorial | (overlay) | The short rules: the goal (a competitive game: guess as many cards as you can; the team with more points wins), teams and turns (best with 4 to 12 players, more can play), the three round rules (rounds 1 and 2: no word of the card, no part of one, no translation), "broke the rule → skip the card", swipe directions, Undo right after a wrong swipe, "a guess counts only before 0", how the review works. At the bottom **Back** returns to the screen it was opened from (from Home: the main menu); opened from Home, a **Try the controls** button also opens Practice (§8) |
 | Practice | (overlay) | §8. Looks like the Play screen, full screen |
 | Settings | (overlay) | **UI language** (a list of the supported languages: English and Italian for now; on the first start it follows the phone's language). **Sound on/off**. **Card packs**: a switch per pack of the card language; only switched-on packs are offered in Setup and Practice. At least one pack stays on. A pack added later starts switched on. **18+ packs**: their own group, a switch per adult pack of the card language (with the "18+" marker); all of them may be off. Only switched-on ones appear in Setup's 18+ group, which still asks for the confirmation every time (§3.1) |
 | Setup | (app screen) | Everything the players choose for a new game (§3): card packs, number of cards, players per team, team names. Plus Try the controls and Start |
 | Ready | `turnReady` | Team, player number, round rule, cards left, scores, "18+" marker if relevant, Start |
-| Play | `turnPlay` | 3-2-1 countdown, then swipeable card stack, timer, round rule, Skip / Guessed buttons |
+| Play | `turnPlay` | 3-2-1 countdown, then swipeable card stack, timer, round rule, Undo for a moment after each action, Skip / Guessed buttons |
 | Paused | `turnPaused` | Card hidden, remaining time, Continue (TECHNICAL §7.2) |
 | Review | `turnSummary` | §5.1 |
 | Round end | `roundEnd` | §6.1 |
@@ -225,11 +225,11 @@ flowchart TD
 | 5 | Cards per game | 20 to 50 in steps of 5 (a slider limited by the chosen packs), default 40, only from packs, fully random |
 | 6 | Controls | Swipe right = Guessed, swipe left = Skip, equivalent buttons, a sound for every action |
 | 7 | Skips | Unlimited, skipped cards loop back; no effect when one card is left |
-| 8 | Mistakes | No Undo. The review after every turn is the only correction; an unticked card can't be replayed in the same turn. Points count on Confirm |
+| 8 | Mistakes | Undo for a moment after each Guessed or Skip, only the last action, once (it replaces "no Undo", after play tests: a wrong swipe was common). After the turn, the review is the only correction; an unticked card can't be replayed in the same turn. Points count on Confirm |
 | 9 | Pause | No manual pause; only the automatic pause on background/reload |
 | 10 | Leftover time | Lost when the deck runs out; no carry-over. The next round starts with the other team, as after any turn |
 | 11 | Tie | Declared a draw |
-| 12 | Practice mode | Unlimited sandbox with the real controls; never touches the saved game; never shows the current game's cards |
+| 12 | Practice mode | Unlimited sandbox with the real controls (Undo included); never touches the saved game; never shows the current game's cards |
 | 13 | Adult packs | Marked in the pack file, hidden and never pre-selected, confirmation every new setup; kept on Play again (§3.1) |
 | 14 | Ending | "End game" deletes the game; "Home"/Back keeps it saved for Continue |
 | 15 | Packs in Settings | Settings switches packs on/off; Setup offers only the switched-on ones and still picks per game. 18+ packs have their own switches (all may be off); Setup still asks for the age every time and never pre-selects them |

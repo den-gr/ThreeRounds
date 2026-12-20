@@ -49,6 +49,7 @@ export function startTurn(state: GameState, now: number): GameState {
     endsAt: countdownEndsAt + durationMs,
     remainingMs: null,
     log: [],
+    undoable: false,
     untickedCardIds: [],
   }
   return { ...state, phase: 'turnPlay', turn }
@@ -57,7 +58,7 @@ export function startTurn(state: GameState, now: number): GameState {
 // ─── During a turn ───────────────────────────────────────────────────────────
 
 /** The turn, if cards can be played right now: after the 3-2-1 and before 0 (GAMEPLAY §4.3). */
-function playableTurn(state: GameState, now: number): TurnState | null {
+export function playableTurn(state: GameState, now: number): TurnState | null {
   const turn = state.turn
   if (state.phase !== 'turnPlay' || !turn) return null
   if (now < turn.countdownEndsAt || now >= turn.endsAt) return null
@@ -66,7 +67,8 @@ function playableTurn(state: GameState, now: number): TurnState | null {
 
 function logAction(turn: TurnState, cardId: string, action: TurnAction, now: number): TurnState {
   const entry = { cardId, action, at: now, team: turn.team, playerNumber: turn.playerNumber }
-  return { ...turn, log: [...turn.log, entry] }
+  // The new action can be undone for a moment (core/undo.ts).
+  return { ...turn, log: [...turn.log, entry], undoable: true }
 }
 
 /**

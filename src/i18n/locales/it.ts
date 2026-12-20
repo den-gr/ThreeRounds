@@ -120,6 +120,7 @@ export const it: Translation = {
     swipe: 'Trascina la carta, o tocca i pulsanti sotto:',
     swipeRight: 'A destra, o Indovinata: la tua squadra l’ha indovinata.',
     swipeLeft: 'A sinistra, o Salta: la carta torna nel mazzo e ricompare più tardi.',
+    undo: 'Trascinata sbagliata? Tocca subito la freccia tonda sotto il timer: la carta torna indietro.',
     timeLimit: 'Una carta conta solo se viene trascinata prima che il timer arrivi a 0.',
     reviewTitle: 'Controllate il turno',
     review:
@@ -149,6 +150,8 @@ export const it: Translation = {
     timeLeft: { one: 'Manca {count} secondo', other: 'Mancano {count} secondi' },
     skip: 'Salta',
     guessed: 'Indovinata',
+    undoGuessed: 'Annulla l’ultima Indovinata',
+    undoSkip: 'Annulla l’ultimo Salta',
     plusOne: '+1',
   },
   ready: {

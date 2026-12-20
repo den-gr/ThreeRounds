@@ -6,12 +6,18 @@ export const TURN_DURATION_MS = 30_000
 /** The 3-2-1 countdown before the timer starts. */
 export const COUNTDOWN_MS = 3_000
 export const ROUND_COUNT = 3
+/**
+ * How long after a Guessed or Skip the Undo button stays, to take that one action back
+ * (GAMEPLAY §4.3). Also used by Practice.
+ */
+export const UNDO_WINDOW_MS = 3_000
 
 /** The rules passed into every new game (and saved with it). */
 export const GAME_RULES: GameRules = {
   turnDurationMs: TURN_DURATION_MS,
   countdownMs: COUNTDOWN_MS,
   roundCount: ROUND_COUNT,
+  undoWindowMs: UNDO_WINDOW_MS,
 }
 
 /**

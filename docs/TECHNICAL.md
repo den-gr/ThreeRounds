@@ -129,7 +129,7 @@ three-rounds/
 │   ├── App.vue                   # Root: shows the screen for the current phase + overlays
 │   ├── config/                   # ALL constants and tunable values (no magic numbers elsewhere)
 │   │   ├── app.config.ts         # APP_VERSION (from package.json, §10), back guard history key
-│   │   ├── game.config.ts        # Turn duration, rounds, players/teams limits, card counts, countdown, clock tick…
+│   │   ├── game.config.ts        # Turn duration, rounds, players/teams limits, card counts, countdown, Undo time, clock tick…
 │   │   ├── storage.config.ts     # localStorage keys
 │   │   ├── locales.config.ts     # Supported UI languages, default language
 │   │   ├── swipe.config.ts       # Swipe distance/speed thresholds, animation timings
@@ -157,6 +157,7 @@ three-rounds/
 │   │   ├── setup.ts              # Setup rules: packs switched on, card counts, team names, default packs, can Start
 │   │   ├── practice.ts           # Practice deck: loops forever, counts actions, leaves out the game's cards
 │   │   ├── streak.ts             # Guesses in a row this turn (for the rising chime, never for points)
+│   │   ├── undo.ts               # Undo: takes back the turn's last Guessed or Skip, for a moment after it
 │   │   └── validation.ts         # Checks pack files and saved games (shared with the pack index plugin)
 │   ├── stores/
 │   │   ├── game.store.ts         # Pinia store: holds GameState + its setup, wraps core/, auto-saves
@@ -202,6 +203,7 @@ three-rounds/
 │   │   ├── CardFace.vue          # A card's word, pack and Guessed/Skip stamps
 │   │   ├── GuessBurst.vue        # Sage dots bursting from a guessed card
 │   │   ├── ScorePop.vue          # "+1" floating up from the team pill
+│   │   ├── UndoButton.vue        # The quiet Undo under the timer, its ring emptying
 │   │   ├── FitText.vue           # Card word auto-fit (STYLE §3)
 │   │   ├── TimerRing.vue
 │   │   ├── TeamPill.vue
@@ -284,14 +286,14 @@ stateDiagram-v2
 **Why:** after a reload, restoring the saved state automatically restores the right screen. No URL syncing, no GitHub Pages 404 issues on refresh.
 
 ### 5.1 Engine transitions (`core/engine.ts`)
-`createGame(settings, pool, rng)` · `startTurn(state, now)` · `guess(state, now)` · `skip(state, now)` · `timeUp(state, now)` · `pauseTurn(state, now)` · `resumeTurn(state, now)` · `toggleReviewCard(state, cardId)` · `confirmReview(state, rng)` · `startNextRound(state, rng)`.
+`createGame(settings, pool, rng)` · `startTurn(state, now)` · `guess(state, now)` · `skip(state, now)` · `timeUp(state, now)` · `pauseTurn(state, now)` · `resumeTurn(state, now)` · `toggleReviewCard(state, cardId)` · `confirmReview(state, rng)` · `startNextRound(state, rng)`. Undo lives next to the engine, in `core/undo.ts`: `undoableAction(state, now)` (the action Undo would take back now, if any) and `undoLastAction(state, now)`.
 - Every function returns a **new** state and never throws for a normal user action. An action that isn't allowed in the current phase, or at the current time (a swipe during the 3-2-1 or after 0), returns the state unchanged.
 - `now` is the current time in ms; `rng` is a random source (a function returning a number from 0 up to 1). The store passes `Date.now()` and `Math.random`; tests pass fixed times and a seeded random source.
 - Randomness is used in three places:
   - `createGame` draws `settings.cardCount` random cards from the pool (the de-duplicated cards of the selected packs) and picks the starting team.
   - `confirmReview` reshuffles the deck when unticked cards return to it.
   - `startNextRound` reshuffles all cards.
-- The game rules (turn duration, countdown, number of rounds) come from `game.config.ts` in `settings.rules` and are saved inside `GameState`, so a saved game keeps the rules it started with.
+- The game rules (turn duration, countdown, number of rounds, Undo time) come from `game.config.ts` in `settings.rules` and are saved inside `GameState`, so a saved game keeps the rules it started with.
 - Ending a game early (menu → End game) isn't an engine transition. The store deletes the saved game and goes Home (GAMEPLAY §7).
 
 ### 5.2 Back button
@@ -576,6 +578,7 @@ Card packs are written separately from the code (they can be drafted with Claude
 - Reload the page in every phase; close and reopen the browser mid-turn; lock the screen mid-turn → Paused with the correct remaining time.
 - Reload during the 3-2-1 countdown → back to Ready.
 - Swipe right/left, fast flicks, slow drags released early, vertical drags, edge swipes on iPhone Safari (no Back navigation), double swipes (counted once).
+- Undo: after a Guessed (the card flies back in from the right and is missing from the review) and after a Skip (back in from the left); the button goes when its ring is empty or after one tap (one action only, once), and the next action brings a fresh one; nothing to undo after 0 or after the last card's guess; the same in Practice.
 - Review: untick, re-tick, untick the last card of a round → round continues; empty the deck with time left → the next round starts with the other team and a full timer.
 - Back button/gesture during a game → "Leave game?"; with a sheet or Practice open (also on Home) → it closes.
 - Back twice quickly during a turn (no tap in between) → the page is left; coming back (Forward, the tab, or the older Three Rounds page Back lands on) shows Home with Continue game. Same with a second tab: start a game in one, switch to the other → it reloads with Continue game.

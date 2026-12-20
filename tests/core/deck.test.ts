@@ -1,6 +1,13 @@
-// Tests for core/deck.ts: duplicate removal, random draw, moving a card to the back.
+// Tests for core/deck.ts: duplicate removal, random draw, moving a card to the back and back again.
 import { describe, expect, it } from 'vitest'
-import { buildCardPool, cardKey, drawCards, moveTopToBack, normalizeText } from '@/core/deck'
+import {
+  buildCardPool,
+  cardKey,
+  drawCards,
+  moveBackToTop,
+  moveTopToBack,
+  normalizeText,
+} from '@/core/deck'
 import { makeCards, makePack, seededRng } from './helpers'
 
 describe('normalizeText', () => {
@@ -59,5 +66,17 @@ describe('moveTopToBack', () => {
   it('leaves a deck of one or zero cards unchanged', () => {
     expect(moveTopToBack(['a'])).toEqual(['a'])
     expect(moveTopToBack([])).toEqual([])
+  })
+})
+
+describe('moveBackToTop', () => {
+  it('moves the last card to the top, undoing moveTopToBack', () => {
+    expect(moveBackToTop(['b', 'c', 'a'])).toEqual(['a', 'b', 'c'])
+    expect(moveBackToTop(moveTopToBack(['a', 'b', 'c']))).toEqual(['a', 'b', 'c'])
+  })
+
+  it('leaves a deck of one or zero cards unchanged', () => {
+    expect(moveBackToTop(['a'])).toEqual(['a'])
+    expect(moveBackToTop([])).toEqual([])
   })
 })

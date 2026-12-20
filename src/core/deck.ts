@@ -1,5 +1,5 @@
 // Cards and the deck: build the card pool from packs (without duplicates), draw the cards
-// for a game, and move a card to the back of the deck.
+// for a game, and move a card to the back of the deck (or the back card to the top, for Undo).
 import { shuffle } from './random.ts'
 import type { Card, CardPack, Rng } from './types.ts'
 
@@ -48,4 +48,10 @@ export function drawCards(pool: readonly Card[], count: number, rng: Rng): Card[
 export function moveTopToBack<T>(deck: readonly T[]): T[] {
   if (deck.length <= 1) return [...deck]
   return [...deck.slice(1), ...deck.slice(0, 1)]
+}
+
+/** The opposite: the back card returns to the top (Undo of a Skip). */
+export function moveBackToTop<T>(deck: readonly T[]): T[] {
+  if (deck.length <= 1) return [...deck]
+  return [...deck.slice(-1), ...deck.slice(0, -1)]
 }

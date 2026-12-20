@@ -40,6 +40,8 @@ Three layers, each with one job:
 5. The store replaces its state → `storage.service.ts` saves, and `composables/useGameFeedback.ts` sees one more "guessed" in the turn log and plays the chime (higher with the streak, `core/streak.ts`) and the vibration.
 6. Vue redraws: the next card springs up from the pile and `ScorePop` floats a "+1" from the team pill. Input stays locked until the next card has landed, so one swipe counts once.
 
+**Undo** takes the same road back. For a moment after the action, `TurnPlayScreen` asks the store on every clock tick whether it can be undone (`undoableAt(now)`, from `core/undo.ts`) and shows `UndoButton`. A tap calls `gameStore.undo()`: `core/undo.ts → undoLastAction(state, now)` puts the card back on top and removes the action from the turn log. Then `stack.comeBack()` makes the card fly back in from the side it left, and `useGameFeedback` sees a shorter log and plays the undo sound. Practice does the same with its own deck (`core/practice.ts`).
+
 ```mermaid
 sequenceDiagram
     participant Finger
@@ -127,10 +129,12 @@ flowchart LR
     engine --> scoring["scoring.ts<br/>points"]
     engine --> random["random.ts<br/>shuffle"]
     deck --> random
-    types["types.ts<br/>shapes of all data"] -.-> engine & deck & rotation & scoring & random
+    undo["undo.ts<br/>take back the last action"] --> engine
+    undo --> deck
+    types["types.ts<br/>shapes of all data"] -.-> engine & deck & rotation & scoring & random & undo
 ```
 
-`engine.ts` is the only file the store needs to call for actions; the store also turns `scoring.ts` into the scores, the review list and the live "+7" the screens show. `setup.ts` (Setup rules), `practice.ts` (the Practice deck) and `validation.ts` stand apart: they are used by the Setup form, Practice, the settings store and the pack plugin, not by the engine.
+`engine.ts` is the file the store calls for actions, plus `undo.ts` for Undo (it uses the engine's "can a card be played now?" check); the store also turns `scoring.ts` into the scores, the review list and the live "+7" the screens show. `setup.ts` (Setup rules), `practice.ts` (the Practice deck) and `validation.ts` stand apart: they are used by the Setup form, Practice, the settings store and the pack plugin, not by the engine.
 
 ---
 
@@ -171,21 +175,22 @@ flowchart LR
 ### `src/core/` (rules, pure TypeScript)
 | File | What it does | Status |
 |---|---|---|
-| `types.ts` | Shapes of all data: `GameState`, `TurnState`, `Card`, `CardPack`, `PackInfo` (a pack without its cards), `GameSetup` (the Setup choices), `Team`, `GameRules`, `GamePhase`, `ReviewCard` (a row of the review), the `Rng` random-source type… | done (M1, M2) |
+| `types.ts` | Shapes of all data: `GameState`, `TurnState`, `Card`, `CardPack`, `PackInfo` (a pack without its cards), `GameSetup` (the Setup choices), `Team`, `GameRules`, `GamePhase`, `ReviewCard` (a row of the review), the `Rng` random-source type… | done (M1, M2, undo) |
 | `random.ts` | `shuffle` (Fisher–Yates) and `randomInt`, always with a random source passed in | done (M1) |
-| `deck.ts` | Card pool from packs without duplicate texts (case/accent-insensitive), random draw, move a card to the back (of the game's deck of ids or Practice's deck of cards) | done (M1, M6) |
+| `deck.ts` | Card pool from packs without duplicate texts (case/accent-insensitive), random draw, move a card to the back (of the game's deck of ids or Practice's deck of cards) and, for Undo, from the back to the top again | done (M1, M6, undo) |
 | `rotation.ts` | Who plays next: teams alternate, players rotate, both across rounds | done (M1) |
-| `engine.ts` | All game transitions: create game, start turn, guess, skip, time up, pause/resume, review, confirm, next round. Also `timeLeftMs` and `currentCard` for display | done (M1) |
+| `engine.ts` | All game transitions: create game, start turn, guess, skip, time up, pause/resume, review, confirm, next round. Each Guessed or Skip makes the turn undoable once. Also `timeLeftMs` and `currentCard` for display, and `playableTurn` (can a card be played now?), shared with `undo.ts` | done (M1, undo) |
 | `scoring.ts` | Solved cards of a turn, the review list (each guessed card with its tick), points per team per round, totals, winner or draw | done (M1) |
 | `setup.ts` | Setup rules: the packs switched on in Settings (at least one non-adult pack stays on; the 18+ ones in their own list, which may be empty), the card count slider (a valid count, and where it ends for the chosen packs: their cards rounded down to a step), team name cleanup and "same name" check, a copy of both teams, player limits, default packs (never adult ones), the reason Start is refused | done (M3, M6, slider) |
-| `practice.ts` | The Practice deck: the cards without those of the game in progress (compared by text), shuffled; Guessed and Skip both send the card to the back and count; Skip refused on the last card | done (M6) |
+| `practice.ts` | The Practice deck: the cards without those of the game in progress (compared by text), shuffled; Guessed and Skip both send the card to the back and count; Skip refused on the last card; the last action can be undone for a moment (`UNDO_WINDOW_MS`), as in a game | done (M6, undo) |
 | `streak.ts` | Guesses in a row at the end of a turn's log (since the last Skip). Feedback only: the chime rises with it; it never scores | done (M4) |
+| `undo.ts` | Undo (GAMEPLAY §4.3): the action Undo would take back now (the last Guessed or Skip, once, within the game's Undo time, only while cards can be played) and taking it back: the card returns to the top of the deck and the action leaves the turn log | done (undo) |
 | `validation.ts` | Checks untrusted data: a pack file (fields, id format, card text length, duplicates), a saved game and its setup. Used by the pack index plugin, `packs.service` and the game store's `savedGame.ts` | done (M2) |
 
 ### `src/stores/`, `src/services/`, `src/composables/`
 | File | What it does | Status |
 |---|---|---|
-| `stores/game.store.ts` | Holds the current app screen (`home` / `setup` / `game`), the game and the Setup choices it came from. Wraps every engine action, starts a game from the chosen packs, Play again, End game. Gives the screens the scores, the review list and its live points, whether an 18+ pack is in play, and Setup the number of different cards in some packs. Saves on every change; on start it restores the saved game (`savedGame.ts`) | done (M2, M3, M6) |
+| `stores/game.store.ts` | Holds the current app screen (`home` / `setup` / `game`), the game and the Setup choices it came from. Wraps every engine action and Undo (`undoableAt`, `undo`), starts a game from the chosen packs, Play again, End game. Gives the screens the scores, the review list and its live points, whether an 18+ pack is in play, and Setup the number of different cards in some packs. Saves on every change; on start it restores the saved game (`savedGame.ts`) | done (M2, M3, M6, undo) |
 | `stores/savedGame.ts` | The game store's saved game: its shape, the check of what was read back, the restore at start (a running turn is paused, a corrupted save deleted, an outdated one reported) and the copy of the Setup choices kept with it | done (refactor) |
 | `stores/settings.store.ts` | UI language (the phone's on the very first start; also set as the page's language), sound on/off (passed on to `feedback.service`), the packs switched off in Settings (and `packsOn`, the card language's packs that are on; `adultPacksOn`, its 18+ packs that are on), last Setup choices (only non-adult packs), first-launch and silent-mode hint flags. Checks every saved value (team names with the rules of `core/setup.ts`) and saves on every change | done (M2, M4, M6, i18n) |
 | `services/storage.service.ts` | Safe load/save/clear of localStorage (never throws); deletes a saved game written by a different app version and reports it as `outdated` (TECHNICAL §7.1). Remembers what this copy of the app last read or wrote, so `savedDataChangedElsewhere()` tells when another copy (a second tab, an older page) changed it | done (M2, fix) |
@@ -195,11 +200,11 @@ flowchart LR
 | `services/pageVisibility.service.ts` | Calls the app when the page goes to the background (screen locked, other app, closing) and when it is shown again (back from the background, or brought back by Back / Forward from the browser's memory); reloads the page | done (M4, fix) |
 | `services/backGuard.service.ts` | Keeps one extra browser history entry outside Home (and on Home while an overlay is open), so the Back button calls the app instead of leaving the site (TECHNICAL §5.2). `App.vue` decides when it's needed and what Back does | done (M3) |
 | `services/language.service.ts` | The phone's languages, most preferred first (read once at start), and the page's language (`<html lang>`, for screen readers) | done (i18n) |
-| `composables/useCountdown.ts` | The 3-2-1 number, the seconds left, the part of the turn left (for the timer ring) and "last 5 seconds", recomputed from the turn's timestamps on every clock tick; tells the store when the time is up | done (M3, early from M4) |
+| `composables/useCountdown.ts` | The 3-2-1 number, the seconds left, the part of the turn left (for the timer ring) and "last 5 seconds", recomputed from the turn's timestamps on every clock tick, and the clock itself (for Undo's time); tells the store when the time is up | done (M3, early from M4, undo) |
 | `composables/useSetupForm.ts` | The Setup form: choices being edited (kept locally until Start) among the packs switched on and, once the age is confirmed, the 18+ packs switched on; number of different cards in the chosen packs (counted when packs change), the slider's end and the card count really used (the choice is kept, so it comes back with more packs), the problem message, Start. A team name nobody typed ("Team A") is shown in the current language | done (M3, M6, i18n, slider) |
-| `composables/usePractice.ts` | Practice: loads the cards of the packs switched on (never 18+), leaves out the game's cards, keeps the practice deck while Practice is open, plays each action's sound (the chime rising with the streak) and vibration | done (M6) |
+| `composables/usePractice.ts` | Practice: loads the cards of the packs switched on (never 18+), leaves out the game's cards, keeps the practice deck while Practice is open, plays each action's sound (the chime rising with the streak) and vibration; Undo, with a clock of its own that hides the button when its time is up | done (M6, undo) |
 | `composables/useSwipeCard.ts` | The swipe with Pointer Events: follows the finger, ignores vertical drags, decides commit or spring back (`decideSwipe`, tested), locks input until the next card has landed; buttons and ← / → keys go through the same `fling` | done (M4) |
-| `composables/useGameFeedback.ts` | Compares the game before and after each store action and plays its sound and vibration: guessed (chime rising with the streak), skipped, time up, review tick, round end, game end | done (M4) |
+| `composables/useGameFeedback.ts` | Compares the game before and after each store action and plays its sound and vibration: guessed (chime rising with the streak), skipped, undo, time up, review tick, round end, game end | done (M4, undo) |
 | `composables/useOverlays.ts` | App.vue's overlays and dialogs: the list of open overlays (top one last), the "Leave game?" / "End this game?" dialog, opening one from the ☰ menu, leaving or ending the game; everything closes when the screen changes. Decides what the Back button does and when `backGuard.service` must catch it (TECHNICAL §5.2) | done (refactor) |
 
 ### `src/screens/`, `src/overlays/`, `src/components/`
@@ -208,16 +213,16 @@ flowchart LR
 | `screens/HomeScreen.vue` | "Three Rounds" in large letters (the logo comes in M7), Continue game (only with a saved game), New game (asks to discard a saved game first), Tutorial, a small Settings link, lifted off the bottom edge; the first-launch note, the one-time "outdated save" note. Asks `App.vue` for the Tutorial and Settings | done (M3, M4, M6) |
 | `screens/SetupScreen.vue` | Shows the Setup form of `useSetupForm` in white panels: two teams, pack chips (`PackLabel`), the 18+ group behind the age confirmation, then the number of cards below them (a `RangeSlider` that ends where the packs do, the number next to the heading, how many cards the packs have when they limit it), Try the controls, the problem message, sticky Start | done (M3, M6, slider) |
 | `screens/TurnReadyScreen.vue` | On the team tint: "Team B starts!" on the first turn, team pill, who describes, round badge and rule, cards left, "18+" if an adult pack is in play, both teams' scores, the swipe hint (and the silent-mode hint once), Start | done (M3, M4, M6) |
-| `screens/TurnPlayScreen.vue` | Team pill with "+1" pops and timer ring, round badge, the swipeable card stack (face down with the 3-2-1, then the card), Skip / Guessed (which make the card fly). Plays the 3-2-1 and last-seconds sounds; keeps the screen on | done (M3, M4) |
+| `screens/TurnPlayScreen.vue` | Team pill with "+1" pops and timer ring, round badge with the Undo button under the timer, the swipeable card stack (face down with the 3-2-1, then the card), Skip / Guessed (which make the card fly). Plays the 3-2-1 and last-seconds sounds; keeps the screen on | done (M3, M4, undo) |
 | `screens/TurnPausedScreen.vue` | The card face down with the timer ring on it, time left, Continue | done (M3) |
 | `screens/TurnSummaryScreen.vue` | The review "End of turn": live "+N" in the team color, guessed cards as rows with a round tick to untick, "No cards guessed", sticky Confirm | done (M3) |
 | `screens/RoundEndScreen.vue` | Both teams' points this round and in total, the next round's badge and rule, Next | done (M3) |
 | `screens/GameEndScreen.vue` | On the winner's tint (paper on a draw): winner or draw, full score table, Play again, Home | done (M3) |
 | `overlays/GameMenu.vue` | ☰ menu sheet: Tutorial, Sound on/off, Home (game stays saved), End game | done (M3, M4, M6) |
 | `overlays/ConfirmDialog.vue` | Reusable "Are you sure?" dialog: title, message, safe choice left, confirming choice right (red when it deletes) | done (M3) |
-| `overlays/TutorialOverlay.vue` | The short rules in a sheet, one section each with a heading and icon (the goal, teams and turns, the three round badges with their rules, swiping, breaking a rule, the review), Back, and Try the controls when opened outside a game (`withPractice`) | done (M6) |
+| `overlays/TutorialOverlay.vue` | The short rules in a sheet, one section each with a heading and icon (the goal, teams and turns, the three round badges with their rules, swiping and Undo, breaking a rule, the review), Back, and Try the controls when opened outside a game (`withPractice`) | done (M6, undo) |
 | `overlays/SettingsOverlay.vue` | Settings sheet: UI language chips, Sound switch, a switch per card pack (`PackLabel`; the last one on can't be switched off), an "18+ packs" group with a switch per adult pack (all may be off; Setup's 18+ group offers only those on), Done | done (M6, i18n) |
-| `overlays/PracticeOverlay.vue` | Practice, full screen like the Play screen: ribbon, counters, swipe hint, the real `CardStack` (with the hand hint on the first card) and `ActionButtons`, Stop practice. Its logic is `usePractice` | done (M6) |
+| `overlays/PracticeOverlay.vue` | Practice, full screen like the Play screen: ribbon, counters, swipe hint with Undo under the counters, the real `CardStack` (with the hand hint on the first card) and `ActionButtons`, Stop practice. Its logic is `usePractice` | done (M6, undo) |
 | `components/BaseButton.vue` | The app's one button: four looks (primary, secondary, danger, and a small underlined link), 48 px tap target, press-down effect | done (M3, M6) |
 | `components/BottomSheet.vue` | The sheet of the menu, Tutorial and Settings: slides up over the dimmed screen, title and ✕, content that scrolls, optional bottom actions (a named slot) | done (M6) |
 | `components/RangeSlider.vue` | A slider for a number with its two ends written under it (Setup: number of cards), built on a real range input; its track fills in ink up to the knob | done (slider) |
@@ -227,11 +232,12 @@ flowchart LR
 | `components/RoundBadge.vue` | White pill: round icon + "Round 2 · one word only", optionally the rule in one line | done (M3) |
 | `components/TeamPill.vue` | Team name with its icon (★ / ⚡) on the team's strong color, so a team is never shown by color alone | done (M3) |
 | `components/TimerRing.vue` | Seconds left in a white circle whose ring, in the team color, empties as time runs out; red with a beat each second in the last 5 seconds | done (M3, M4) |
-| `components/CardStack.vue` | The pile: the swipeable top card (`useSwipeCard`) on two tilted cards, the lower one rising as the top one is dragged; a `FlyingCard` for each swiped card (removed after its flight); the next card springing up; the burst. Draws the shape of every card of the pile. Face down during the 3-2-1 and while paused, with a slot for what lies on the back. `fling()` lets the buttons swipe. In Practice, the looping hand hint | done (M3, M4, M6) |
+| `components/CardStack.vue` | The pile: the swipeable top card (`useSwipeCard`) on two tilted cards, the lower one rising as the top one is dragged; a `FlyingCard` for each swiped card (removed after its flight); the next card springing up; the burst. Draws the shape of every card of the pile. Face down during the 3-2-1 and while paused, with a slot for what lies on the back. `fling()` lets the buttons swipe; `comeBack()` flies the card back in after an Undo. In Practice, the looping hand hint | done (M3, M4, M6, undo) |
 | `components/FlyingCard.vue` | The copy of a swiped card flying off to its side from where the finger let it go, its stamp slamming in (a fade with Reduce motion). Its card shape comes from `CardStack` | done (refactor) |
 | `components/CardFace.vue` | One card's face: the word (`FitText`), its pack, the Guessed / Skip stamps (fading in with the drag, slamming in on a flying card, coming and going with the Practice hint) | done (M4, M6) |
 | `components/GuessBurst.vue` | Sage dots and rings bursting from a guessed card, in random directions | done (M4) |
-| `components/ScorePop.vue` | Wraps the team pill on Play: "+1" floating up and a bump on each guess | done (M4) |
+| `components/ScorePop.vue` | Wraps the team pill on Play: "+1" floating up and a bump on each guess (none when an Undo lowers the count) | done (M4, undo) |
+| `components/UndoButton.vue` | The quiet round Undo (Play, Practice): shown for a moment after each action, a thin ring emptying until it goes; its place stays reserved, so nothing moves | done (undo) |
 | `components/FitText.vue` | Card word as big as possible (40 → 26 px, up to 3 lines, never cut off); fits again when the card or the font changes | done (M3, early from M5) |
 | `components/ActionButtons.vue` | Round Skip (rose, ←) and Guessed (sage, ✓) buttons with labels under them | done (M3) |
 | `components/TeamScores.vue` | Two team columns with labelled numbers (Ready: totals; Round end: this round and total) | done (M3) |
@@ -244,18 +250,18 @@ flowchart LR
 | Folder / file | What it does | Status |
 |---|---|---|
 | `src/config/app.config.ts` | `APP_VERSION`, the build's version from `package.json`; the marker of the back guard's history entry | done (M2, M3) |
-| `src/config/game.config.ts` | Game rules (turn 30 s, 3-2-1, 3 rounds), card count slider (20 to 50 in steps of 5, default 40; the minimum is also the minimum to start), team count and limits, card text length, recommended pack size, ms per second, how often the clock on screen ticks, the "last 5 seconds" warning, max lines of the card word | done (M2, M3, slider) |
+| `src/config/game.config.ts` | Game rules (turn length, 3-2-1, number of rounds, how long an action can be undone), card count slider (its ends, step and default; the minimum is also the minimum to start), team count and limits, card text length, recommended pack size, ms per second, how often the clock on screen ticks, the "last 5 seconds" warning, max lines of the card word | done (M2, M3, slider, undo) |
 | `src/config/storage.config.ts` | localStorage keys for the game and the settings | done (M2) |
 | `src/config/locales.config.ts` | Supported UI languages (`en`, `it`) and the default one | done (M2, i18n) |
 | `src/config/swipe.config.ts` | When a drag counts (35% of the width or a fast flick), how the card moves (1° per 14 px, flight), the swipe animation timings, the burst and "+1" settings | done (M4) |
-| `src/config/sounds.config.ts` | Every generated sound as a few notes (wave, pitch, timing, volume), the streak steps, the vibration lengths | done (M4) |
+| `src/config/sounds.config.ts` | Every generated sound as a few notes (wave, pitch, timing, volume), the streak steps, the vibration lengths | done (M4, undo) |
 | `src/i18n/index.ts` | `t()` helper: typed keys, `{placeholders}`, plural forms, fallback to English; current UI language; `localeName()`, each language's own name for Settings; `matchLocale()`, the UI language for the phone's languages; `isDefaultTeamName()` | done (M2, M6, i18n) |
 | `src/i18n/locales/en.ts` | English UI texts, grouped by screen; the source every other language must match | done (M2, M3, M6) |
 | `src/i18n/locales/it.ts` | Italian UI texts, same keys as `en.ts` | done (i18n) |
 | `src/packs/en/movies.json`, `famous-people.json`, `animals.json` | The non-adult English card packs, original cards (Movies and Animals 120, Famous people 111) (see `docs/CONTENT.md`) | done (M2, M6) |
 | `src/packs/en/after-dark.json` | The first 18+ pack (`"adult": true`): dating, wild nights out and a little kink, 75 cards that non-native speakers know too (no English idioms). Only through Setup's 18+ group, never in Practice | done (M6) |
 | `src/packs/it/movies.json` | Italian Movies ("Film"): the 120 films of `en/movies.json` with the same card ids, under their Italian titles. For now the only Italian pack, so Italian players get only this one (TECHNICAL §6) | done (i18n) |
-| `src/styles/tokens.css` | Every color, size, font and duration of STYLE.md as CSS variables (font sizes in `rem`), plus the motion values (easings, scales and distances of the swipe effects, the Practice hint) | done (M3, M4, M6) |
+| `src/styles/tokens.css` | Every color, size, font and duration of STYLE.md as CSS variables (font sizes in `rem`), plus the motion values (easings, scales and distances of the swipe effects, the Practice hint) | done (M3, M4, M6, undo) |
 | `src/styles/base.css` | Reset, one centred full-height column inside the safe areas, touch settings, the team classes (`.team-0` / `.team-1` set the team colors), the background layer with its pattern, shared classes (`.screen`, `.screen-actions`, `.panel`, `.section-title`, `.overlay-backdrop`…) | done (M3, early from M5) |
 | `src/assets/backgrounds/floating-cards.svg` | Background pattern: a 240 px seamless tile of tilted card outlines, used as a CSS mask so a CSS variable colors it (STYLE §4.1) | done (M3, early from M5) |
 | `public/logo-*.svg`, `public/icons/` | Logo masters and app icons | planned (M7) |
@@ -264,11 +270,12 @@ flowchart LR
 | File | What it does | Status |
 |---|---|---|
 | `tests/core/helpers.ts` | Shared test tools: seeded random source, test rules and times, sample cards and packs, shortcuts to a running turn | done (M1) |
-| `tests/core/random.test.ts`, `deck.test.ts`, `rotation.test.ts`, `scoring.test.ts` | Unit tests for the matching `core/` file (scoring also checks the review list) | done (M1) |
+| `tests/core/random.test.ts`, `deck.test.ts`, `rotation.test.ts`, `scoring.test.ts` | Unit tests for the matching `core/` file (scoring also checks the review list) | done (M1, undo) |
+| `tests/core/undo.test.ts` | Undo: a guess and a skip taken back, only the last action and once, the time limit, nothing during the 3-2-1, after 0, after the last card or while paused | done (undo) |
 | `tests/core/engine.turn.test.ts` | Engine, part 1: create game, countdown, guess, skip loop, last-card rule, time up, pause/resume maths | done (M1) |
 | `tests/core/engine.review.test.ts` | Engine, part 2: review untick, Confirm, round end only after Confirm, reopened round, time left lost, next round, a full simulated game | done (M1) |
 | `tests/core/streak.test.ts` | Guess streak: counts guesses in a row, starts again after a Skip | done (M4) |
-| `tests/core/practice.test.ts` | Practice deck: leaves out the game's cards, loops forever, counts, refuses Skip on the last card | done (M6) |
+| `tests/core/practice.test.ts` | Practice deck: leaves out the game's cards, loops forever, counts, refuses Skip on the last card, Undo (counters and streak as before, once, time limit) | done (M6, undo) |
 | `tests/composables/useSwipeCard.test.ts`, `useGameFeedback.test.ts` | When a released drag counts (distance, flick, wrong-way flick); the chime pitch rising with the streak and its limit | done (M4) |
 | `tests/core/setup.test.ts` | Setup rules: valid card counts and the slider's end for any number of cards, team names (cleanup, same-name check), the teams copy, player limits, the too-many-players hint, default packs (never adult), packs switched on and off (at least one stays on; 18+ packs in their own list, all may be off), reasons Start is refused | done (M3, M6, i18n) |
 | `tests/services/backGuard.service.test.ts` | Back guard on a fake browser history: one extra entry, Back calls the app, removed on Home, an entry left from before a reload | done (M3) |
@@ -279,7 +286,7 @@ flowchart LR
 | `tests/services/storage.service.test.ts` | Save/load, version check (`outdated`), corrupted or blocked storage never crashes, changes made by another copy of the app are noticed (two copies of the service) | done (M2, fix) |
 | `tests/services/packs.service.test.ts` | Pack list, language fallback, lazy loading of cards (each pack once) | done (M2) |
 | `tests/stores/settings.store.test.ts` | Defaults, bad saved values fall back to defaults, every change is saved and read back, packs switched off and on (the last one stays on; 18+ packs all may be off, kept after a reload), last Setup choices never keep adult packs, the phone's language only on the first start, Italian packs only in Italian, any card count of the slider kept | done (M2, M6, i18n, slider) |
-| `tests/stores/game.store.test.ts` | The M2 check: start a game, play turns, "reload", Continue (paused with the right time left), outdated and corrupted saves, Home, End game, Play again. Also what the screens show: card count for Setup, review list and points, scores, "18+ in play" (kept by Play again, never remembered) | done (M2, M3, M6) |
+| `tests/stores/game.store.test.ts` | The M2 check: start a game, play turns, "reload", Continue (paused with the right time left), outdated and corrupted saves, Home, End game, Play again. Also what the screens show: card count for Setup, review list and points, scores, "18+ in play" (kept by Play again, never remembered), Undo through the store (saved like any change) | done (M2, M3, M6, undo) |
 | `tests/support/memoryStorage.ts` | In-memory `localStorage` stand-ins (a working one and a broken one) for service and store tests | done (M2) |
 
 ---
@@ -293,6 +300,7 @@ flowchart LR
 | **Emits** | Events a child sends up to its parent ("the card was swiped right") |
 | **v-model / defineModel** | Two-way binding: the child shows a value and sends changes back to the parent in one go (`TeamFields` edits a team name owned by the Setup form) |
 | **v-if / v-for** | Show an element only when a condition is true / repeat it for each item of a list |
+| **`:key`** | Tells Vue which element is which. In a `v-for`, each item needs a different key (each "+1" of `ScorePop` gets its own number). On a single element, a new key makes Vue throw the old element away and build a new one, which restarts its CSS animations: a new action gives `UndoButton` a fresh ring, a new card gives `CardStack` a fresh entrance |
 | **`<component :is>`** | Shows whichever component a variable holds; `App.vue` uses it to show the screen of the current phase |
 | **Slot** | A hole in a component that the parent fills with its own content (the label inside `BaseButton`). A **named slot** is one of several holes, filled with `<template #name>`: the back of the card in `CardStack` gets the 3-2-1 number on Play and the timer on Paused |
 | **Template ref** | `ref="el"` on an element gives the script that real page element (after it's drawn), e.g. so `FitText` can measure whether the word fits |

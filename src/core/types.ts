@@ -60,6 +60,8 @@ export interface GameRules {
   turnDurationMs: number
   countdownMs: number
   roundCount: number
+  /** How long the last Guessed or Skip can be undone. */
+  undoWindowMs: number
 }
 
 /** What the players chose in Setup. Kept with the game, so Play again can repeat it (GAMEPLAY §7). */
@@ -106,6 +108,11 @@ export interface TurnState {
   /** Only while paused: the time that was left at the pause. */
   remainingMs: number | null
   log: TurnLogEntry[]
+  /**
+   * The last action of the log can still be undone (core/undo.ts). Set by Guessed and Skip,
+   * cleared by Undo: only the last action can be taken back, and only once.
+   */
+  undoable: boolean
   /** Guessed cards unticked in the review; they go back to the deck on Confirm. */
   untickedCardIds: string[]
 }

@@ -1,20 +1,28 @@
 <script setup lang="ts">
 // Practice (GAMEPLAY §8, STYLE §5.4): the real Play screen, to learn the controls. The same card
-// stack, swipe, buttons and sounds, with no timer, no score and no rounds: a "nothing counts"
+// stack, swipe, buttons, Undo and sounds, with no timer, no score and no rounds: a "nothing counts"
 // ribbon, live counters, and one way out, Stop practice. Covers the screen it was opened from.
 import { IconArrowLeft, IconCheck } from '@tabler/icons-vue'
 import { ref } from 'vue'
 import ActionButtons from '@/components/ActionButtons.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import CardStack from '@/components/CardStack.vue'
+import UndoButton from '@/components/UndoButton.vue'
 import { usePractice } from '@/composables/usePractice'
+import { UNDO_WINDOW_MS } from '@/config/game.config'
 import { t } from '@/i18n'
 
 const emit = defineEmits<{ close: [] }>()
-const { card, loading, guessed, skipped, canSkip, showHint, act } = usePractice()
+const { card, loading, guessed, skipped, canSkip, showHint, undoable, act, undo } = usePractice()
 
 /** The pile, so the buttons can make the card fly as if it were swiped. */
 const stack = ref<InstanceType<typeof CardStack> | null>(null)
+
+/** Undo: the card comes back from the side it flew to. */
+function onUndo(): void {
+  const action = undo()
+  if (action) stack.value?.comeBack(action === 'guessed' ? 'guessed' : 'skip')
+}
 </script>
 
 <template>
@@ -34,8 +42,11 @@ const stack = ref<InstanceType<typeof CardStack> | null>(null)
           <IconArrowLeft class="icon" aria-hidden="true" />{{ skipped }}
         </span>
       </header>
-      <!-- Where the game shows the round badge. -->
-      <p class="pill small hint">{{ t('ready.swipeHint') }}</p>
+      <!-- Where the game shows the round badge, and Undo under the counters, as in a game. -->
+      <div class="sub-header">
+        <p class="pill small">{{ t('ready.swipeHint') }}</p>
+        <UndoButton :last="undoable" :window-ms="UNDO_WINDOW_MS" @undo="onUndo" />
+      </div>
 
       <CardStack
         ref="stack"
@@ -105,9 +116,11 @@ const stack = ref<InstanceType<typeof CardStack> | null>(null)
   font-size: var(--font-small);
 }
 
-.hint {
-  align-self: center;
-  text-align: center;
+.sub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
 }
 
 .icon {
