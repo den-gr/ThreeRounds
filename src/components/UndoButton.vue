@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Undo (GAMEPLAY §4.3, STYLE §5.1): a small, quiet round button under the timer that takes back
-// the last Guessed or Skip. It appears after each action and goes when its time is up; a thin ring
-// around it empties meanwhile. Its place is kept when it's hidden, so nothing around it moves.
+// Undo (GAMEPLAY §4.3, STYLE §5.1): a quiet round button under the timer that takes back the last
+// Guessed or Skip. It appears after each action and goes when its time is up; a thin ring around it
+// empties meanwhile. Its place is kept when it's hidden, so nothing around it moves.
 import { IconArrowBackUp } from '@tabler/icons-vue'
 import { computed } from 'vue'
 import type { TurnAction } from '@/core/types'
@@ -15,7 +15,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ undo: [] }>()
 
-// Drawing coordinates, as in TimerRing: pathLength = 100 lets the ring be emptied in percent.
+// Drawing coordinates, as in TimerRing: the drawing scales to --size-undo, and the ring with it.
+// pathLength = 100 lets the ring be emptied in percent.
 const VIEW = 36
 const RING_WIDTH = 2
 const CENTER = VIEW / 2
@@ -44,7 +45,11 @@ const ringStyle = computed(() => ({
         :aria-label="t(last.action === 'guessed' ? 'turn.undoGuessed' : 'turn.undoSkip')"
         @click="emit('undo')"
       >
-        <svg :viewBox="`0 0 ${VIEW} ${VIEW}`" aria-hidden="true">
+        <!-- The white disk and its rings are one drawing, so they always share their centre and
+             stay round, whatever the shape of the box around them. -->
+        <svg class="drawing" :viewBox="`0 0 ${VIEW} ${VIEW}`" aria-hidden="true">
+          <circle class="disk" :cx="CENTER" :cy="CENTER" :r="CENTER" />
+          <circle class="track" :cx="CENTER" :cy="CENTER" :r="RADIUS" :stroke-width="RING_WIDTH" />
           <circle
             class="ring"
             :cx="CENTER"
@@ -71,6 +76,7 @@ const ringStyle = computed(() => ({
   height: var(--size-undo);
 }
 
+/* The box is invisible: the drawing inside is the button's look. */
 .undo {
   position: absolute;
   inset: 0;
@@ -80,16 +86,22 @@ const ringStyle = computed(() => ({
   padding: 0;
   border: none;
   border-radius: var(--radius-pill);
-  background: var(--color-card);
+  background: none;
   color: var(--color-ink-muted);
   cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 
-/* Small to look at, but a full tap target for a finger. */
+/* Small enough to stay quiet, but a full tap target for a finger. */
 .undo::before {
   position: absolute;
-  inset: calc((var(--size-undo) - var(--size-tap)) / 2);
+  inset: min(0px, calc((var(--size-undo) - var(--size-tap)) / 2));
   content: '';
+}
+
+/* Pressed: moves down like the other round buttons. */
+.undo:active {
+  transform: translateY(var(--press-offset));
 }
 
 .undo:focus-visible {
@@ -97,22 +109,35 @@ const ringStyle = computed(() => ({
   outline-offset: var(--space-xs);
 }
 
-svg {
+.drawing {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
+.disk {
+  fill: var(--color-card);
+}
+
+/* The empty part of the ring, as on the timer: it gives the white disk an edge on the paper. */
+.track {
+  fill: none;
+  stroke: var(--color-track);
+}
+
 .ring {
   fill: none;
   stroke: var(--color-ink-muted);
+  stroke-linecap: round;
   animation: drain var(--undo-window) linear var(--undo-elapsed) forwards;
 }
 
+/* Over the drawing; sized from the button, so it grows with it. */
 .icon {
-  width: var(--size-icon);
-  height: var(--size-icon);
+  position: relative;
+  width: var(--undo-icon-ratio);
+  height: var(--undo-icon-ratio);
 }
 
 @keyframes drain {
@@ -124,13 +149,26 @@ svg {
   }
 }
 
+/* It pops in a little, so the eye catches it after an action, and fades out. */
 .undo-enter-active,
 .undo-leave-active {
-  transition: opacity var(--dur-base) var(--ease-out);
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    scale var(--dur-base) var(--ease-spring);
 }
 
-.undo-enter-from,
+.undo-enter-from {
+  opacity: 0;
+  scale: var(--undo-enter-scale);
+}
+
 .undo-leave-to {
   opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .undo-enter-from {
+    scale: 1;
+  }
 }
 </style>

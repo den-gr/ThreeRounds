@@ -237,7 +237,7 @@ flowchart LR
 | `components/CardFace.vue` | One card's face: the word (`FitText`), its pack, the Guessed / Skip stamps (fading in with the drag, slamming in on a flying card, coming and going with the Practice hint) | done (M4, M6) |
 | `components/GuessBurst.vue` | Sage dots and rings bursting from a guessed card, in random directions | done (M4) |
 | `components/ScorePop.vue` | Wraps the team pill on Play: "+1" floating up and a bump on each guess (none when an Undo lowers the count) | done (M4, undo) |
-| `components/UndoButton.vue` | The quiet round Undo (Play, Practice): shown for a moment after each action, a thin ring emptying until it goes; its place stays reserved, so nothing moves | done (undo) |
+| `components/UndoButton.vue` | The quiet round Undo (Play, Practice): shown for a moment after each action, a thin ring emptying until it goes; its place stays reserved, so nothing moves. The white disk and its rings are one SVG drawing, so they always stay round and share their centre | done (undo, fix) |
 | `components/FitText.vue` | Card word as big as possible (40 → 26 px, up to 3 lines, never cut off); fits again when the card or the font changes | done (M3, early from M5) |
 | `components/ActionButtons.vue` | Round Skip (rose, ←) and Guessed (sage, ✓) buttons with labels under them | done (M3) |
 | `components/TeamScores.vue` | Two team columns with labelled numbers (Ready: totals; Round end: this round and total) | done (M3) |

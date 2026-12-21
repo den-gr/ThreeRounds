@@ -84,8 +84,12 @@
   --switch-width: 52px;
   --switch-height: 32px;
   --switch-inset: 3px; /* room around the knob */
-  /* The quiet Undo button under the timer; its tap area is still --size-tap */
-  --size-undo: 36px;
+  /* The quiet Undo button under the timer: a little smaller than Skip / Guessed, so it stays
+     secondary; its tap area is at least --size-tap. Its arrow fills this part of it. */
+  --size-undo: 44px;
+  --undo-icon-ratio: 50%;
+  /* Undo pops in from this size */
+  --undo-enter-scale: 0.8;
   /* Slider (Setup: number of cards): a thin track, a knob big enough for a thumb */
   --slider-track-height: 12px;
   --slider-thumb-size: 32px;

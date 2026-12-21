@@ -145,7 +145,7 @@ Rules:
 
 ### 5.1 Layout (top to bottom)
 1. Team pill (team strong color, white text, icon, "Team A · P2") on the left; **timer** on the right: white circle with a thin ring in the team's strong color that empties as time runs out, number inside.
-2. Round badge on the left. On the right, under the timer, the **Undo** button, only for a moment after each Guessed or Skip (GAMEPLAY §4.3): a small white circle (`--size-undo`) with a muted ink "back" arrow (Tabler `arrow-back-up`) and a thin muted ring that empties until it goes. Quiet on purpose: no outline, no shadow, no label. It fades in and out, and its place stays reserved, so nothing moves. It's at the top, away from the thumb that swipes, so it's not hit by mistake.
+2. Round badge on the left. On the right, under the timer, the **Undo** button, only for a moment after each Guessed or Skip (GAMEPLAY §4.3): a white circle a little smaller than Skip / Guessed (`--size-undo`), with a muted ink "back" arrow (Tabler `arrow-back-up`) and, as on the timer, a pale track ring (`--color-track`) with a muted ink ring on it that empties until it goes. Quiet on purpose: no ink outline, no shadow, no label. It pops in a little and fades out; when pressed it moves down like the other round buttons. Its place stays reserved, so nothing moves. It's at the top, away from the thumb that swipes, so it's not hit by mistake.
 3. **Card stack** fills the free space, as big as possible: white top card, lilac and blush cards underneath (rotated −5° and +2.5°). Pack name small at the bottom of the card. During the 3-2-1 the top card lies face down (lilac) with the big countdown number on it.
 4. Button row: **Skip** on the left (48 px rose circle, ← arrow) and **Guessed** on the right (48 px sage circle, ✓), each with a small label under it. Undo is not in this row (item 2).
 
@@ -204,7 +204,7 @@ Medium level: physical where it gives feedback, calm elsewhere.
 | Guessed burst | Sage dots and rings fly out and fade | 650 ms |
 | "+1" pop | Floats up from the team pill and fades; the pill bumps | 700 ms |
 | Skip refused | Short "no" shake | 300 ms |
-| Undo | The card flies back in from the side it left (a fade with Reduce motion); the Undo button fades in and out, and its ring empties in the Undo time (`UNDO_WINDOW_MS`) | Same as the swipe commit |
+| Undo | The card flies back in from the side it left (a fade with Reduce motion); the Undo button pops in from a little smaller (only a fade with Reduce motion) and fades out, and its ring empties in the Undo time (`UNDO_WINDOW_MS`) | Same as the swipe commit |
 | Button press | Moves down 3 px, shadow disappears | 80 ms |
 | 3-2-1 countdown | Big number fades and scales in (1.3 → 1) | 1 s each |
 | Last 5 seconds | Timer ring and number turn danger red, gentle pulse each second | — |
