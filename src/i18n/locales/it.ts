@@ -121,7 +121,8 @@ export const it: Translation = {
     swipeRight: 'A destra, o Indovinata: la tua squadra l’ha indovinata.',
     swipeLeft: 'A sinistra, o Salta: la carta torna nel mazzo e ricompare più tardi.',
     undo: 'Trascinata sbagliata? Tocca subito la freccia tonda sotto il timer: la carta torna indietro.',
-    timeLimit: 'Una carta conta solo se viene trascinata prima che il timer arrivi a 0.',
+    timeLimit:
+      'Una carta conta solo se la squadra l’ha detta prima che il timer arrivi a 0. Troppo lenti a trascinare l’ultima? Spuntatela nel controllo del turno.',
     reviewTitle: 'Controllate il turno',
     review:
       'Dopo ogni turno controllate insieme le carte indovinate. Se una regola è stata infranta, togliete la spunta alla carta: torna nel mazzo. I punti contano quando premete Conferma.',
@@ -172,6 +173,8 @@ export const it: Translation = {
     points: '{team}: +{count}',
     hint: 'Tocca una carta per toglierla se non era valida: torna nel mazzo.',
     none: 'Nessuna carta indovinata',
+    timeUp:
+      'Il tempo è scaduto su questa carta. Spuntatela solo se la squadra l’ha indovinata prima dello 0.',
     counted: 'Contata',
     notCounted: 'Non contata',
     confirm: 'Conferma',

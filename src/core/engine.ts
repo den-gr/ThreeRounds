@@ -51,6 +51,7 @@ export function startTurn(state: GameState, now: number): GameState {
     log: [],
     undoable: false,
     untickedCardIds: [],
+    timeUpCard: null,
   }
   return { ...state, phase: 'turnPlay', turn }
 }
@@ -97,11 +98,21 @@ export function skip(state: GameState, now: number): GameState {
   }
 }
 
-/** The timer reached 0: the card on screen goes to the back of the deck, and the review opens. */
+/**
+ * The timer reached 0: the card on screen goes to the back of the deck, and the review opens. The
+ * review offers that card unticked, in case the team guessed it just before 0 (GAMEPLAY §5.1).
+ */
 export function timeUp(state: GameState, now: number): GameState {
   const turn = state.turn
   if (state.phase !== 'turnPlay' || !turn || now < turn.endsAt) return state
-  return { ...state, deck: moveTopToBack(state.deck), phase: 'turnSummary' }
+  const cardId = state.deck[0]
+  const timeUpCard = cardId === undefined ? null : { id: cardId, counted: false }
+  return {
+    ...state,
+    deck: moveTopToBack(state.deck),
+    phase: 'turnSummary',
+    turn: { ...turn, timeUpCard },
+  }
 }
 
 /**
@@ -145,10 +156,17 @@ export function currentCard(state: GameState): Card | undefined {
 
 // ─── Review and end of round ─────────────────────────────────────────────────
 
-/** Review: untick a guessed card (it will return to the deck), or tick it again. */
+/**
+ * Review: untick a guessed card (it will return to the deck), or tick it again. The card on screen
+ * at 0 works the other way round: it starts unticked, and ticked it counts as guessed.
+ */
 export function toggleReviewCard(state: GameState, cardId: string): GameState {
   const turn = state.turn
   if (state.phase !== 'turnSummary' || !turn) return state
+  const late = turn.timeUpCard
+  if (late?.id === cardId) {
+    return { ...state, turn: { ...turn, timeUpCard: { ...late, counted: !late.counted } } }
+  }
   const wasGuessed = turn.log.some((e) => e.cardId === cardId && e.action === 'guessed')
   if (!wasGuessed) return state
 
@@ -166,8 +184,12 @@ export function confirmReview(state: GameState, rng: Rng): GameState {
   const turn = state.turn
   if (state.phase !== 'turnSummary' || !turn) return state
 
+  // A counted card from 0 leaves the deck; unticked guessed cards come back into it.
+  const kept = turn.timeUpCard?.counted
+    ? state.deck.filter((id) => id !== turn.timeUpCard?.id)
+    : state.deck
   const returned = turn.untickedCardIds
-  const deck = returned.length > 0 ? shuffle([...state.deck, ...returned], rng) : state.deck
+  const deck = returned.length > 0 ? shuffle([...kept, ...returned], rng) : kept
   const confirmed = {
     round: state.round,
     team: turn.team,

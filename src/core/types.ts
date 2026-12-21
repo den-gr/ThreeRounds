@@ -115,6 +115,17 @@ export interface TurnState {
   undoable: boolean
   /** Guessed cards unticked in the review; they go back to the deck on Confirm. */
   untickedCardIds: string[]
+  /**
+   * The card on screen when time ran out; null until then, and when the deck ran out first. The
+   * review offers it unticked: the team may have guessed it just before 0 (GAMEPLAY §5.1).
+   */
+  timeUpCard: TimeUpCard | null
+}
+
+/** The card on screen at 0, and whether the review counts it as guessed. */
+export interface TimeUpCard {
+  id: string
+  counted: boolean
 }
 
 /** A card in the review list (GAMEPLAY §5.1): guessed this turn, and still counted or unticked. */

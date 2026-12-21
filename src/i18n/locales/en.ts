@@ -123,7 +123,8 @@ export const en = {
     swipeRight: 'Right, or Guessed: your team got it.',
     swipeLeft: 'Left, or Skip: the card goes back and comes again later.',
     undo: 'Wrong swipe? Tap the round arrow under the timer right away: the card comes back.',
-    timeLimit: 'A guess counts only if it is swiped before the timer reaches 0.',
+    timeLimit:
+      'A guess counts only if the team said it before the timer reaches 0. Too slow to swipe the last one? Tick it when you check the turn.',
     reviewTitle: 'Check the turn',
     review:
       'After each turn, everyone checks the guessed cards together. If a rule was broken, untick the card: it goes back into the deck. Points count when you press Confirm.',
@@ -178,6 +179,7 @@ export const en = {
     points: '{team}: +{count}',
     hint: "Tap a card to remove it if it wasn't fair: it goes back into the deck.",
     none: 'No cards guessed',
+    timeUp: 'Time ran out on this card. Tick it only if your team guessed it before 0.',
     counted: 'Counted',
     notCounted: 'Not counted',
     confirm: 'Confirm',

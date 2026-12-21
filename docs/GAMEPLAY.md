@@ -88,7 +88,7 @@ The round rule is shown on the Ready screen before every turn and in small text 
 3. **Undo, for a moment.** Right after a Guessed or a Skip, a small round **Undo** button appears under the timer for a moment (`UNDO_WINDOW_MS` in `game.config.ts`); a thin ring around it empties meanwhile. A tap takes back that one action: the card comes back on top (a guessed card no longer counts) and can be played again; the timer keeps running. Only the **last** action, and only **once**: the button goes after the tap or when its time is up, and the next action brings a fresh one (for that action only). There is nothing to undo once the turn is over: not after 0, and not the guess of the last card, which ends the turn; the review fixes those (§5).
 4. **No manual pause button.** The game pauses automatically only if the page goes to background or reloads (TECHNICAL §7.2).
 5. Last 5 seconds: tick sound and timer color change. At 0: time-up sound + vibration (where supported).
-6. The turn ends when **time runs out** or **the deck becomes empty**. When time runs out, the card on screen goes to the **back of the deck** unsolved, so the next team doesn't start on a card whose clues everyone just heard. A guess counts only if it was swiped or tapped before 0 (stated in the Tutorial).
+6. The turn ends when **time runs out** or **the deck becomes empty**. When time runs out, the card on screen goes to the **back of the deck** unsolved, so the next team doesn't start on a card whose clues everyone just heard. A guess counts only if the team said it before 0. Often the team guesses that last card just in time but the swipe comes too late: the review offers it, unticked, and the players tick it if it was guessed before 0 (§5.1; stated in the Tutorial).
 
 ### 4.4 Rules not enforced by the app
 The app can't tell whether a describer broke a rule. The players judge:
@@ -106,20 +106,22 @@ Principle: **a point is a card.** A correction never "removes a point"; it **un-
 | Card marked Guessed by accident (wrong swipe or tap) | Tap **Undo** right away: the card is back on top (§4.3). Noticed later: untick it in the **review**. It goes back to the deck but can't be played again in this turn: that is the small penalty for the mistake |
 | Card skipped by accident (the team had guessed it) | Tap **Undo** right away: the card is back on top and can be marked Guessed. Otherwise nothing to fix: it comes back when the deck goes round |
 | Describer broke the rule (said the word, spoke in round 3…) and the team guessed it | Untick the card in the **review** |
+| The team guessed the last card before 0, but the swipe came too late | Tick that card in the **review** (§5.1) |
 
 During the turn, **Undo** takes back only the last action, and only for a moment after it (§4.3): enough to fix a slip of the thumb, too short to reopen arguments while the clock runs. Anything noticed later is fixed in the review.
 
 ### 5.1 Review screen (`turnSummary` phase), after every turn
 - Lists every card solved in this turn, each with a ✓ toggle. Tap to untick → the card will return to the deck. Tap again to re-tick.
+- Below the list, when the turn ended because time ran out: the **card that was on screen at 0**, unticked, with one line: "Time ran out on this card. Tick it only if your team guessed it before 0." Ticked, it counts like a guessed card (on Confirm it leaves the deck; if it was the round's last card, the round ends). Unticked, it stays at the back of the deck. There is no such card when the turn ended because the deck ran out.
 - Shows the live total for the turn ("Team A: +7").
 - **Confirm** button. Points are only added to the score on Confirm; until then nothing is final.
-- Also shown when the turn had zero guessed cards (with a "No cards guessed" message), so the flow is always the same.
+- Also shown when the turn had zero guessed cards (with a "No cards guessed" message, and the card on screen at 0 below it), so the flow is always the same.
 - Both teams look at the phone together, so the opposing team can check.
 
 ### 5.2 Consequences for the logic
 - The end-of-round check ("deck empty?") happens **after** Confirm, not when the last card is swiped. Unticking a card in the review can reopen a round that looked finished; the other team then plays it on.
 - Unticked cards are put back into the deck and the deck is **reshuffled**, so they don't come back in a predictable order.
-- Every action in a turn is stored in a turn log (`[{cardId, action: 'guessed' | 'skipped', at, team, playerNumber}]`). The review reads it; future statistics use it. Undo removes the last entry, as if that action had never happened.
+- Every action in a turn is stored in a turn log (`[{cardId, action: 'guessed' | 'skipped', at, team, playerNumber}]`). The review reads it; future statistics use it. Undo removes the last entry, as if that action had never happened. The log keeps only what was swiped; the card on screen at 0, when ticked, is added to the turn's solved cards on Confirm.
 - Once the turn is over, the review is the only place where its result can change.
 
 ---
@@ -191,7 +193,7 @@ flowchart TD
 | Screen | Phase | Content |
 |---|---|---|
 | Home | (app screen) | Logo, **Continue game** (main button, only if a saved game exists), **New game**, **Tutorial**, **Settings**. If a saved game was deleted because the app was updated, a one-time note says so (TECHNICAL §7.1) |
-| Tutorial | (overlay) | The short rules: the goal (a competitive game: guess as many cards as you can; the team with more points wins), teams and turns (best with 4 to 12 players, more can play), the three round rules (rounds 1 and 2: no word of the card, no part of one, no translation), "broke the rule → skip the card", swipe directions, Undo right after a wrong swipe, "a guess counts only before 0", how the review works. At the bottom **Back** returns to the screen it was opened from (from Home: the main menu); opened from Home, a **Try the controls** button also opens Practice (§8) |
+| Tutorial | (overlay) | The short rules: the goal (a competitive game: guess as many cards as you can; the team with more points wins), teams and turns (best with 4 to 12 players, more can play), the three round rules (rounds 1 and 2: no word of the card, no part of one, no translation), "broke the rule → skip the card", swipe directions, Undo right after a wrong swipe, "a guess counts only before 0" (the last card can be ticked in the review if the swipe came too late), how the review works. At the bottom **Back** returns to the screen it was opened from (from Home: the main menu); opened from Home, a **Try the controls** button also opens Practice (§8) |
 | Practice | (overlay) | §8. Looks like the Play screen, full screen |
 | Settings | (overlay) | **UI language** (a list of the supported languages: English and Italian for now; on the first start it follows the phone's language). **Sound on/off**. **Card packs**: a switch per pack of the card language; only switched-on packs are offered in Setup and Practice. At least one pack stays on. A pack added later starts switched on. **18+ packs**: their own group, a switch per adult pack of the card language (with the "18+" marker); all of them may be off. Only switched-on ones appear in Setup's 18+ group, which still asks for the confirmation every time (§3.1) |
 | Setup | (app screen) | Everything the players choose for a new game (§3): card packs, number of cards, players per team, team names. Plus Try the controls and Start |
@@ -225,7 +227,7 @@ flowchart TD
 | 5 | Cards per game | 20 to 50 in steps of 5 (a slider limited by the chosen packs), default 40, only from packs, fully random |
 | 6 | Controls | Swipe right = Guessed, swipe left = Skip, equivalent buttons, a sound for every action |
 | 7 | Skips | Unlimited, skipped cards loop back; no effect when one card is left |
-| 8 | Mistakes | Undo for a moment after each Guessed or Skip, only the last action, once (it replaces "no Undo", after play tests: a wrong swipe was common). After the turn, the review is the only correction; an unticked card can't be replayed in the same turn. Points count on Confirm |
+| 8 | Mistakes | Undo for a moment after each Guessed or Skip, only the last action, once (it replaces "no Undo", after play tests: a wrong swipe was common). After the turn, the review is the only correction; an unticked card can't be replayed in the same turn. The review also offers the card on screen at 0, unticked, to tick if it was guessed in time (after play tests: the swipe often came too late). Points count on Confirm |
 | 9 | Pause | No manual pause; only the automatic pause on background/reload |
 | 10 | Leftover time | Lost when the deck runs out; no carry-over. The next round starts with the other team, as after any turn |
 | 11 | Tie | Declared a draw |

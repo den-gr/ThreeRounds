@@ -1,5 +1,5 @@
-// Tests for core/engine.ts, part 2: the review, Confirm, end of round (leftover time is lost),
-// next round and end of game.
+// Tests for core/engine.ts, part 2: the review (with the card on screen at 0), Confirm, end of
+// round (leftover time is lost), next round and end of game.
 import { describe, expect, it } from 'vitest'
 import {
   confirmReview,
@@ -10,7 +10,7 @@ import {
   timeUp,
   toggleReviewCard,
 } from '@/core/engine'
-import { scoresByRound, totalScores } from '@/core/scoring'
+import { scoresByRound, totalScores, turnPoints } from '@/core/scoring'
 import type { GameState } from '@/core/types'
 import { newGame, PLAY_FROM, playing, repeat, RULES, seededRng, T0, TIME_UP_AT } from './helpers'
 
@@ -44,6 +44,44 @@ describe('toggleReviewCard', () => {
   it('works only in the review', () => {
     const state = guess(playing(), PLAY_FROM)
     expect(toggleReviewCard(state, 'test/1')).toBe(state)
+  })
+})
+
+describe('the card on screen at 0', () => {
+  it('is kept for the review, unticked, while it goes to the back of the deck', () => {
+    const review = reviewAfter(2) // test/1 and test/2 guessed, test/3 on screen at 0
+    expect(review.turn?.timeUpCard).toEqual({ id: 'test/3', counted: false })
+    expect(review.deck).toEqual(['test/4', 'test/5', 'test/3'])
+  })
+
+  it('does not exist when the deck ran out before 0', () => {
+    expect(deckEmptiedByA2(12_000).turn?.timeUpCard).toBeNull()
+  })
+
+  it('counts once ticked, and can be unticked again', () => {
+    const ticked = toggleReviewCard(reviewAfter(2), 'test/3')
+    expect(ticked.turn?.timeUpCard).toEqual({ id: 'test/3', counted: true })
+    expect(ticked.turn && turnPoints(ticked.turn)).toBe(3)
+    expect(toggleReviewCard(ticked, 'test/3').turn?.timeUpCard?.counted).toBe(false)
+  })
+
+  it('ticked: is solved on Confirm and leaves the deck', () => {
+    const state = confirmReview(toggleReviewCard(reviewAfter(2), 'test/3'), rng)
+    expect(state.history[0]?.solvedCardIds).toEqual(['test/1', 'test/2', 'test/3'])
+    expect(state.deck).toEqual(['test/4', 'test/5'])
+  })
+
+  it('ticked along with an unticked guess: only the guess goes back into the deck', () => {
+    const review = toggleReviewCard(toggleReviewCard(reviewAfter(2), 'test/3'), 'test/1')
+    const state = confirmReview(review, rng)
+    expect(state.history[0]?.solvedCardIds).toEqual(['test/2', 'test/3'])
+    expect([...state.deck].sort()).toEqual(['test/1', 'test/4', 'test/5'])
+  })
+
+  it("ticked when it was the round's last card: the round ends", () => {
+    const review = timeUp(playing({ cardCount: 1 }), TIME_UP_AT)
+    expect(confirmReview(review, rng).phase).toBe('turnReady') // unticked: still in the deck
+    expect(confirmReview(toggleReviewCard(review, 'test/1'), rng).phase).toBe('roundEnd')
   })
 })
 

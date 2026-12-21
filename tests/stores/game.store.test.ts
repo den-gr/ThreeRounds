@@ -101,6 +101,24 @@ describe('what the screens show', () => {
     expect(store.reviewPoints).toBe(1)
   })
 
+  it('offers the card on screen at 0, unticked; ticked, it counts and is saved', async () => {
+    const store = useGameStore()
+    await store.startGame(setup)
+    store.startTurn()
+    vi.advanceTimersByTime(COUNTDOWN_MS)
+    store.guess()
+    const onScreen = store.currentCard
+    vi.advanceTimersByTime(TURN_DURATION_MS)
+    store.timeUp()
+    expect(store.timeUpCard).toEqual({ id: onScreen?.id, text: onScreen?.text, counted: false })
+    expect(store.reviewPoints).toBe(1)
+
+    store.toggleReviewCard(onScreen?.id ?? '')
+    expect(store.timeUpCard?.counted).toBe(true)
+    expect(store.reviewPoints).toBe(2)
+    expect(reload().game?.turn?.timeUpCard?.counted).toBe(true)
+  })
+
   it('offers Undo for a moment after an action, then takes that one action back and saves it', async () => {
     const store = useGameStore()
     await store.startGame(setup)

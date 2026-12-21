@@ -1,10 +1,10 @@
 <script setup lang="ts">
-// Review (GAMEPLAY §5.1, STYLE §8): every card guessed this turn as a white row with a round tick
-// (sage when it counts; struck through when unticked), the live "+7" in the team color, and
-// Confirm. Nothing is final until Confirm.
-import { IconCheck, IconX } from '@tabler/icons-vue'
+// Review (GAMEPLAY §5.1, STYLE §8): every card guessed this turn as a row with a round tick, the
+// live "+7" in the team color, and Confirm. Below them, the card on screen when time ran out,
+// unticked: the team ticks it only if they guessed it before 0. Nothing is final until Confirm.
 import { computed } from 'vue'
 import BaseButton from '@/components/BaseButton.vue'
+import ReviewCardRow from '@/components/ReviewCardRow.vue'
 import { t } from '@/i18n'
 import { useGameStore } from '@/stores/game.store'
 
@@ -27,26 +27,21 @@ const team = computed(() => {
       <p class="panel small">{{ t('review.hint') }}</p>
       <ul class="cards">
         <li v-for="card in store.reviewCards" :key="card.id">
-          <button
-            type="button"
-            class="review-card"
-            :class="{ unticked: !card.counted }"
-            :aria-pressed="card.counted"
-            @click="store.toggleReviewCard(card.id)"
-          >
-            <span class="text">{{ card.text }}</span>
-            <span class="tick" aria-hidden="true">
-              <IconCheck v-if="card.counted" class="icon" />
-              <IconX v-else class="icon" />
-            </span>
-            <span class="visually-hidden">
-              {{ card.counted ? t('review.counted') : t('review.notCounted') }}
-            </span>
-          </button>
+          <ReviewCardRow :card="card" @toggle="store.toggleReviewCard(card.id)" />
         </li>
       </ul>
     </template>
     <p v-else class="panel none">{{ t('review.none') }}</p>
+
+    <!-- The card on screen at 0: maybe guessed just in time, but not swiped (GAMEPLAY §5.1). -->
+    <div v-if="store.timeUpCard" class="time-up">
+      <p class="panel small">{{ t('review.timeUp') }}</p>
+      <ReviewCardRow
+        :card="store.timeUpCard"
+        optional
+        @toggle="store.toggleReviewCard(store.timeUpCard.id)"
+      />
+    </div>
 
     <div class="screen-actions sticky">
       <BaseButton variant="primary" @click="store.confirmReview()">
@@ -70,52 +65,13 @@ const team = computed(() => {
   list-style: none;
 }
 
-.review-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-md);
-  width: 100%;
-  min-height: var(--size-tap);
-  padding: var(--space-xs) var(--space-md);
-  border: var(--border);
-  border-radius: var(--radius-button);
-  background: var(--color-card);
-  text-align: left;
-}
-
-.tick {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: var(--size-tick);
-  height: var(--size-tick);
-  border: var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--color-guessed);
-  color: var(--color-on-strong);
-}
-
-.icon {
-  width: var(--size-icon);
-  height: var(--size-icon);
-}
-
-.unticked {
-  color: var(--color-ink-muted);
-}
-
-.unticked .text {
-  text-decoration: line-through;
-}
-
-.unticked .tick {
-  background: var(--color-card);
-  color: var(--color-ink-muted);
-}
-
 .none {
   text-align: center;
+}
+
+.time-up {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
 }
 </style>

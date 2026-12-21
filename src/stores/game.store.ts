@@ -8,6 +8,7 @@ import * as engine from '@/core/engine'
 import {
   reviewCards as listReviewCards,
   scoresByRound,
+  timeUpReviewCard,
   totalScores,
   turnPoints,
   winner as findWinner,
@@ -53,6 +54,10 @@ export const useGameStore = defineStore('game', () => {
   /** The review list: every card guessed this turn, in order, with its tick. */
   const reviewCards = computed<ReviewCard[]>(() =>
     game.value?.turn ? listReviewCards(game.value.cards, game.value.turn) : [],
+  )
+  /** The review's last row: the card on screen when time ran out, unticked at first. */
+  const timeUpCard = computed<ReviewCard | null>(() =>
+    game.value?.turn ? timeUpReviewCard(game.value.cards, game.value.turn) : null,
   )
   /** The live "+7" of the review. */
   const reviewPoints = computed(() => (game.value?.turn ? turnPoints(game.value.turn) : 0))
@@ -178,6 +183,7 @@ export const useGameStore = defineStore('game', () => {
     totals,
     winner,
     reviewCards,
+    timeUpCard,
     reviewPoints,
     countAvailableCards,
     openSetup,

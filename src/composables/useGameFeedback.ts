@@ -44,7 +44,12 @@ function playChange(game: GameState, before: GameState): void {
     vibrate('timeUp')
     return
   }
-  if (turn && beforeTurn && turn.untickedCardIds !== beforeTurn.untickedCardIds) {
+  // A tick in the review: a guessed card, or the card on screen at 0.
+  const inReview = before.phase === 'turnSummary' && game.phase === 'turnSummary'
+  const ticked =
+    turn?.untickedCardIds !== beforeTurn?.untickedCardIds ||
+    turn?.timeUpCard?.counted !== beforeTurn?.timeUpCard?.counted
+  if (inReview && ticked) {
     playSound('pop')
     return
   }

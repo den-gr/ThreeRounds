@@ -2,29 +2,42 @@
 // Scores are always computed from the turns, never stored or edited by hand.
 import type { Card, ConfirmedTurn, ReviewCard, TeamIndex, TurnState } from './types.ts'
 
+/** What the review needs of a turn: its actions, the unticked cards and the card on screen at 0. */
+type ReviewedTurn = Pick<TurnState, 'log' | 'untickedCardIds' | 'timeUpCard'>
+
+const cardText = (cards: readonly Card[], id: string) =>
+  cards.find((card) => card.id === id)?.text ?? ''
+
 /** The review list (GAMEPLAY §5.1): every card guessed in the turn, in order, with its tick. */
-export function reviewCards(
-  cards: readonly Card[],
-  turn: Pick<TurnState, 'log' | 'untickedCardIds'>,
-): ReviewCard[] {
+export function reviewCards(cards: readonly Card[], turn: ReviewedTurn): ReviewCard[] {
   return turn.log
     .filter((entry) => entry.action === 'guessed')
     .map((entry) => ({
       id: entry.cardId,
-      text: cards.find((card) => card.id === entry.cardId)?.text ?? '',
+      text: cardText(cards, entry.cardId),
       counted: !turn.untickedCardIds.includes(entry.cardId),
     }))
 }
 
-/** Cards guessed in a turn and not unticked in the review, in the order they were guessed. */
-export function solvedCardIds(turn: Pick<TurnState, 'log' | 'untickedCardIds'>): string[] {
-  return turn.log
+/** The review's last row: the card on screen when time ran out, if any, with its tick. */
+export function timeUpReviewCard(cards: readonly Card[], turn: ReviewedTurn): ReviewCard | null {
+  const late = turn.timeUpCard
+  return late ? { id: late.id, text: cardText(cards, late.id), counted: late.counted } : null
+}
+
+/**
+ * Cards solved in a turn: those guessed and not unticked in the review, in the order they were
+ * guessed, then the card on screen at 0 if the review counts it.
+ */
+export function solvedCardIds(turn: ReviewedTurn): string[] {
+  const guessed = turn.log
     .filter((entry) => entry.action === 'guessed' && !turn.untickedCardIds.includes(entry.cardId))
     .map((entry) => entry.cardId)
+  return turn.timeUpCard?.counted ? [...guessed, turn.timeUpCard.id] : guessed
 }
 
 /** Points of a turn under review: the live "+7" (GAMEPLAY §5.1). */
-export function turnPoints(turn: Pick<TurnState, 'log' | 'untickedCardIds'>): number {
+export function turnPoints(turn: ReviewedTurn): number {
   return solvedCardIds(turn).length
 }
 

@@ -1,9 +1,11 @@
-// Tests for core/scoring.ts: points come only from solved, confirmed cards; the review list.
+// Tests for core/scoring.ts: points come only from solved, confirmed cards; the review list and
+// the card on screen at 0.
 import { describe, expect, it } from 'vitest'
 import {
   reviewCards,
   scoresByRound,
   solvedCardIds,
+  timeUpReviewCard,
   totalScores,
   turnPoints,
   winner,
@@ -35,6 +37,7 @@ describe('solvedCardIds and turnPoints', () => {
       entry('d', 'guessed'),
     ],
     untickedCardIds: ['c'],
+    timeUpCard: null,
   }
 
   it('counts guessed cards, not skipped or unticked ones', () => {
@@ -42,8 +45,17 @@ describe('solvedCardIds and turnPoints', () => {
     expect(turnPoints(turn)).toBe(2)
   })
 
+  it('counts the card on screen at 0 only when the review ticks it, after the guessed ones', () => {
+    expect(solvedCardIds({ ...turn, timeUpCard: { id: 'e', counted: false } })).toEqual(['a', 'd'])
+    const ticked = { ...turn, timeUpCard: { id: 'e', counted: true } }
+    expect(solvedCardIds(ticked)).toEqual(['a', 'd', 'e'])
+    expect(turnPoints(ticked)).toBe(3)
+  })
+
   it('is 0 for a turn with no guesses', () => {
-    expect(turnPoints({ log: [entry('a', 'skipped')], untickedCardIds: [] })).toBe(0)
+    expect(
+      turnPoints({ log: [entry('a', 'skipped')], untickedCardIds: [], timeUpCard: null }),
+    ).toBe(0)
   })
 })
 
@@ -54,6 +66,7 @@ describe('reviewCards', () => {
     const turn = {
       log: [entry('c', 'guessed'), entry('b', 'skipped'), entry('a', 'guessed')],
       untickedCardIds: ['a'],
+      timeUpCard: null,
     }
     expect(reviewCards(cards, turn)).toEqual([
       { id: 'c', text: 'Card c', counted: true },
@@ -62,7 +75,23 @@ describe('reviewCards', () => {
   })
 
   it('is empty for a turn with no guesses', () => {
-    expect(reviewCards(cards, { log: [entry('a', 'skipped')], untickedCardIds: [] })).toEqual([])
+    expect(
+      reviewCards(cards, { log: [entry('a', 'skipped')], untickedCardIds: [], timeUpCard: null }),
+    ).toEqual([])
+  })
+})
+
+describe('timeUpReviewCard', () => {
+  const cards = [{ id: 'a', text: 'Card a', packName: 'Test' }]
+  const noGuess = { log: [], untickedCardIds: [] }
+
+  it('is the card on screen at 0, with its tick', () => {
+    const turn = { ...noGuess, timeUpCard: { id: 'a', counted: false } }
+    expect(timeUpReviewCard(cards, turn)).toEqual({ id: 'a', text: 'Card a', counted: false })
+  })
+
+  it('is null when the deck ran out before 0', () => {
+    expect(timeUpReviewCard(cards, { ...noGuess, timeUpCard: null })).toBeNull()
   })
 })
 
