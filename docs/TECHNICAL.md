@@ -444,7 +444,7 @@ One JSON file = one pack. Example `src/packs/en/movies.json`:
 
 ### General
 - **TypeScript strict**. No `any` (use `unknown` + narrowing if needed).
-- **No magic values**: every number, duration, limit, key or tunable lives in `src/config/`. Every user-visible text lives in `src/i18n/`. Every card text lives in `src/packs/`. Every color, size and duration used in CSS lives in `src/styles/tokens.css`.
+- **No magic values**: every number, duration, limit, key or tunable lives in `src/config/`. Every user-visible text lives in `src/i18n/` (one exception: the page description in `index.html`, which search engines and link previews read without running the app; English only). Every card text lives in `src/packs/`. Every color, size and duration used in CSS lives in `src/styles/tokens.css`.
 - **DRY**: repeated UI → a component in `components/`; repeated Vue logic → a composable; repeated logic → a function in `core/`. Practice mode reuses the Play components, it doesn't copy them.
 - Small files: one component / one responsibility per file. If a file passes ~200 lines, split it.
 - Prefer pure functions and immutable updates in `core/`.

@@ -36,6 +36,8 @@ export const it: Translation = {
     },
   },
   home: {
+    tagline: 'Il party game a squadre per {min}–{max} giocatori',
+    pitch: 'Basta un telefono: descrivi, dillo in una parola, mima!',
     continueGame: 'Continua la partita',
     newGame: 'Nuova partita',
     outdatedSave:

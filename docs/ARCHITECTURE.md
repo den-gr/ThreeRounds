@@ -146,7 +146,7 @@ flowchart LR
 | `CLAUDE.md` | Working rules for Claude Code; loads the docs | done (specs) |
 | `README.md` | What the game is, live link, how to run and deploy | done (M0) |
 | `LICENSE` | GNU AGPL-3.0 licence for the code and card packs | done (M0) |
-| `index.html` | HTML shell; Vite injects the app into it. `viewport-fit=cover` lets the layout use the safe areas of notched phones | done (M0, M3) |
+| `index.html` | HTML shell; Vite injects the app into it. Holds the description that search engines and shared links show (English only). `viewport-fit=cover` lets the layout use the safe areas of notched phones | done (M0, M3, link preview) |
 | `package.json` / `package-lock.json` | Dependencies and npm scripts / exact installed versions (never edit the lock by hand) | done (M0) |
 | `vite.config.ts` | Vite settings: `base` path `/ThreeRounds/` for GitHub Pages (one constant), Vue plugin, dev tools, pack index plugin, `@` → `src/` alias. Puts the `package.json` version into the build as `__APP_VERSION__`. PWA plugin added in M7 | done (M0, M2) |
 | `vite-plugins/packIndex.plugin.ts` | Build-time plugin: reads every pack file, checks it, and creates the module `virtual:pack-index` (every valid pack without its cards). Invalid packs are skipped with a warning. In `npm run dev` it follows the pack files: a pack edited, added or deleted rebuilds the index and reloads the page | done (M2, i18n) |
@@ -210,7 +210,7 @@ flowchart LR
 ### `src/screens/`, `src/overlays/`, `src/components/`
 | File | What it does | Status |
 |---|---|---|
-| `screens/HomeScreen.vue` | "Three Rounds" in large letters (the logo comes in M7), Continue game (only with a saved game), New game (asks to discard a saved game first), Tutorial, a small Settings link, lifted off the bottom edge; the first-launch note, the one-time "outdated save" note. Asks `App.vue` for the Tutorial and Settings | done (M3, M4, M6) |
+| `screens/HomeScreen.vue` | "Three Rounds" in large letters (the logo comes in M7), the tagline saying what the game is and for how many players, Continue game (only with a saved game), New game (asks to discard a saved game first), Tutorial, a small Settings link, lifted off the bottom edge; the first-launch note, the one-time "outdated save" note. Asks `App.vue` for the Tutorial and Settings | done (M3, M4, M6, tagline) |
 | `screens/SetupScreen.vue` | Shows the Setup form of `useSetupForm` in white panels: two teams, pack chips (`PackLabel`), the 18+ group behind the age confirmation, then the number of cards below them (a `RangeSlider` that ends where the packs do, the number next to the heading, how many cards the packs have when they limit it), Try the controls, the problem message, sticky Start | done (M3, M6, slider) |
 | `screens/TurnReadyScreen.vue` | On the team tint: "Team B starts!" on the first turn, team pill, who describes, round badge and rule, cards left, "18+" if an adult pack is in play, both teams' scores, the swipe hint (and the silent-mode hint once), Start | done (M3, M4, M6) |
 | `screens/TurnPlayScreen.vue` | Team pill with "+1" pops and timer ring, round badge with the Undo button under the timer, the swipeable card stack (face down with the 3-2-1, then the card), Skip / Guessed (which make the card fly). Plays the 3-2-1 and last-seconds sounds; keeps the screen on | done (M3, M4, undo) |

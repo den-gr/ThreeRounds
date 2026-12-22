@@ -38,6 +38,9 @@ export const en = {
     },
   },
   home: {
+    tagline: 'The party guessing game for {min}–{max} players',
+    // \u00a0 = a space where the line never breaks, so small phones don't split "describe it".
+    pitch: 'Just one phone: describe\u00a0it, say one word, mime it!',
     continueGame: 'Continue game',
     newGame: 'New game',
     outdatedSave:
