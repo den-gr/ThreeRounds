@@ -9,7 +9,7 @@
 
 ## 1. The game in one paragraph
 
-Two teams play on one phone, passing it around. A deck of cards (words or names) is drawn from the selected card packs. In each turn, one player of the active team has **30 seconds** to make teammates guess as many cards as possible, swiping each card right (guessed) or left (skip). The **same deck** is played in three rounds with increasingly strict rules: free description, then one word only, then mime only. Each guessed card is worth 1 point. After round 3, the team with more points wins.
+Two teams play on one phone, passing it around. A deck of cards (words or names) is drawn from the selected card packs. In each turn, one player of the active team, the **clue-giver**, has **30 seconds** to make teammates guess as many cards as possible, swiping each card right (guessed) or left (skip). The **same deck** is played in three rounds with increasingly strict rules: free description, then one word only, then mime only. Each guessed card is worth 1 point. After round 3, the team with more points wins.
 
 ---
 
@@ -17,7 +17,7 @@ Two teams play on one phone, passing it around. A deck of cards (words or names)
 
 ### Version 1 (this spec)
 - One game mode, two teams.
-- Players are **not named**. The app counts players per team and tells the phone holder which player number describes next (§4.2).
+- Players are **not named**. The app counts players per team and tells the phone holder which player number is the clue-giver next (§4.2).
 - Cards come only from card packs, drawn fully at random.
 
 ### Later (not in v1, but the design must not block them)
@@ -65,18 +65,23 @@ Some packs contain adult content. They're marked `"adult": true` in their file (
 ### 4.1 Rounds
 The same N cards are used in all three rounds. At the start of each round all cards go back into the deck and are **reshuffled**.
 
-| Round | Rule for the describer |
+| Round | Rule for the clue-giver |
 |---|---|
-| 1 | **Free description:** any words except the card's words (or parts or translations of them) |
-| 2 | **One word only:** exactly one word per card, and, as in round 1, never the card's words (or parts or translations of them) |
+| 1 | **Free description:** any words except the card's words (or parts or translations of them). No miming, no gestures |
+| 2 | **One word only:** exactly one word per card, and, as in round 1, never the card's words (or parts or translations of them). No miming, no gestures |
 | 3 | **Mime only:** no words, no sounds |
+
+Who does what in a turn:
+- The **clue-giver** ("suggeritore" in Italian) holds the phone and is the only one who sees the card. The name fits all three rounds, also when they mime.
+- **Only the clue-giver's own team guesses.** The other team watches for broken rules.
+- **Unguessed words stay secret.** A skipped card, or the one on screen at 0, comes back later, so the clue-giver never says its word: it would help the other team.
 
 The round rule is shown on the Ready screen before every turn and in small text during the turn.
 
 ### 4.2 Turn order
 - Teams alternate: A, B, A, B… The order **continues across rounds**: if Team A played the last turn of round 1, Team B plays the first turn of round 2.
 - Within a team, players describe in rotation: Player 1, 2, 3… then back to 1. Each team's rotation also continues across rounds, so everyone describes about equally often. With uneven teams, the smaller team's players simply describe more often.
-- The Ready screen shows **"Team A · Player 2 describes"**, the round rule, the cards left in the deck, the scores, and a big **Start** button.
+- The Ready screen shows the team and **"Clue-giver: Player 2"**, the round rule, the cards left in the deck, the scores, and a big **Start** button.
 - Players decide among themselves who is "Player 1, 2, 3…" (e.g. seating order). The app only counts.
 
 ### 4.3 During a turn
@@ -91,8 +96,8 @@ The round rule is shown on the Ready screen before every turn and in small text 
 6. The turn ends when **time runs out** or **the deck becomes empty**. When time runs out, the card on screen goes to the **back of the deck** unsolved, so the next team doesn't start on a card whose clues everyone just heard. A guess counts only if the team said it before 0. Often the team guesses that last card just in time but the swipe comes too late: the review offers it, unticked, and the players tick it if it was guessed before 0 (§5.1; stated in the Tutorial).
 
 ### 4.4 Rules not enforced by the app
-The app can't tell whether a describer broke a rule. The players judge:
-- A describer who breaks the round's rule must **skip** that card (it comes back later in the round).
+The app can't tell whether a clue-giver broke a rule. The players judge:
+- A clue-giver who breaks the round's rule must **skip** that card (it comes back later in the round).
 - If the team guessed it anyway, they untick it in the review (§5).
 
 ---
@@ -105,18 +110,18 @@ Principle: **a point is a card.** A correction never "removes a point"; it **un-
 |---|---|
 | Card marked Guessed by accident (wrong swipe or tap) | Tap **Undo** right away: the card is back on top (§4.3). Noticed later: untick it in the **review**. It goes back to the deck but can't be played again in this turn: that is the small penalty for the mistake |
 | Card skipped by accident (the team had guessed it) | Tap **Undo** right away: the card is back on top and can be marked Guessed. Otherwise nothing to fix: it comes back when the deck goes round |
-| Describer broke the rule (said the word, spoke in round 3…) and the team guessed it | Untick the card in the **review** |
+| Clue-giver broke the rule (said the word, used gestures in round 1 or 2, spoke in round 3…) and the team guessed it | Untick the card in the **review** |
 | The team guessed the last card before 0, but the swipe came too late | Tick that card in the **review** (§5.1) |
 
 During the turn, **Undo** takes back only the last action, and only for a moment after it (§4.3): enough to fix a slip of the thumb, too short to reopen arguments while the clock runs. Anything noticed later is fixed in the review.
 
 ### 5.1 Review screen (`turnSummary` phase), after every turn
 - Lists every card solved in this turn, each with a ✓ toggle. Tap to untick → the card will return to the deck. Tap again to re-tick.
-- Below the list, when the turn ended because time ran out: the **card that was on screen at 0**, unticked, with one line: "Time ran out on this card. Tick it only if your team guessed it before 0." Ticked, it counts like a guessed card (on Confirm it leaves the deck; if it was the round's last card, the round ends). Unticked, it stays at the back of the deck. There is no such card when the turn ended because the deck ran out.
+- Below the list, when the turn ended because time ran out: the **card that was on screen at 0**, unticked, with one line: "Time ran out on this card. Tick it only if your team guessed it before 0. If not, keep it secret: it comes back later." Ticked, it counts like a guessed card (on Confirm it leaves the deck; if it was the round's last card, the round ends). Unticked, it stays at the back of the deck. There is no such card when the turn ended because the deck ran out.
 - Shows the live total for the turn ("Team A: +7").
 - **Confirm** button. Points are only added to the score on Confirm; until then nothing is final.
 - Also shown when the turn had zero guessed cards (with a "No cards guessed" message, and the card on screen at 0 below it), so the flow is always the same.
-- Both teams look at the phone together, so the opposing team can check.
+- The clue-giver keeps the phone and reads out the guessed cards, so the opposing team can check them. They don't pass the phone around here: the card on screen at 0 is still secret (§4.1).
 
 ### 5.2 Consequences for the logic
 - The end-of-round check ("deck empty?") happens **after** Confirm, not when the last card is swiped. Unticking a card in the review can reopen a round that looked finished; the other team then plays it on.
@@ -193,7 +198,7 @@ flowchart TD
 | Screen | Phase | Content |
 |---|---|---|
 | Home | (app screen) | Logo, a short tagline saying what the game is and for how many players (from the minimum to the recommended maximum, §3), **Continue game** (main button, only if a saved game exists), **New game**, **Tutorial**, **Settings**. If a saved game was deleted because the app was updated, a one-time note says so (TECHNICAL §7.1) |
-| Tutorial | (overlay) | The short rules: the goal (a competitive game: guess as many cards as you can; the team with more points wins), teams and turns (best with 4 to 12 players, more can play), the three round rules (rounds 1 and 2: no word of the card, no part of one, no translation), "broke the rule → skip the card", swipe directions, Undo right after a wrong swipe, "a guess counts only before 0" (the last card can be ticked in the review if the swipe came too late), how the review works. At the bottom **Back** returns to the screen it was opened from (from Home: the main menu); opened from Home, a **Try the controls** button also opens Practice (§8) |
+| Tutorial | (overlay) | The short rules, in five sections of a few short sentences each: **the goal** (guess more cards than the other team; how many players), **the clue-giver** (only they see the card, only their team guesses, who plays next), **the three rounds** (rounds 1 and 2: no word of the card, no part of one, no translation, no gestures; broke a rule → skip the card), **guessed or skip** (swipe directions, Undo right after a wrong swipe), **when the timer hits 0** (keep unguessed words secret, tick the last card if it was guessed before 0, how the review works). At the bottom **Back** returns to the screen it was opened from (from Home: the main menu); opened from Home, a **Try the controls** button also opens Practice (§8) |
 | Practice | (overlay) | §8. Looks like the Play screen, full screen |
 | Settings | (overlay) | **UI language** (a list of the supported languages: English and Italian for now; on the first start it follows the phone's language). **Sound on/off**. **Card packs**: a switch per pack of the card language; only switched-on packs are offered in Setup and Practice. At least one pack stays on. A pack added later starts switched on. **18+ packs**: their own group, a switch per adult pack of the card language (with the "18+" marker); all of them may be off. Only switched-on ones appear in Setup's 18+ group, which still asks for the confirmation every time (§3.1) |
 | Setup | (app screen) | Everything the players choose for a new game (§3): card packs, number of cards, players per team, team names. Plus Try the controls and Start |

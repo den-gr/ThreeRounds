@@ -30,11 +30,11 @@ export const en = {
       oneWord: 'one word only',
       mime: 'mime only',
     },
-    /** The rule in one line, under the badge on the Ready screen. */
+    /** The rule in one line, under the badge on the Ready screen and in the Tutorial. */
     long: {
-      describe: "Any words, but not the card's words, parts or translations",
-      oneWord: "Exactly one word per card, not the card's words or parts",
-      mime: 'No words, no sounds',
+      describe: "Say anything except the card's words. No\u00a0gestures.",
+      oneWord: 'Just one word per card, and not one from the card. No\u00a0gestures.',
+      mime: 'Act it out: no words, no sounds.',
     },
   },
   home: {
@@ -110,27 +110,31 @@ export const en = {
   tutorial: {
     title: 'How to play',
     goalTitle: 'The goal',
-    goal: 'A competitive party game for two teams: guess as many cards as you can. Every guessed card is a point, and after three rounds the team with more points wins.',
-    teamsTitle: 'Teams and turns',
+    goal: 'Guess more cards than the other team! Each card is a point, and the team with more points after three rounds wins.',
     teams:
-      'Best with {min} to {recommended} players, split into two teams (more can play too). The teams share one phone and take turns. In each turn, one player describes the cards and their team guesses as many as they can in {seconds} seconds. The app says who describes next.',
+      'Split into two teams and share one phone. Best with {min}–{recommended} players, but more can join.',
+    clueGiverTitle: 'The clue-giver',
+    clueGiver:
+      'Each turn, one player is the clue-giver: they hold the phone, and only they can see the card.',
+    guessers: 'Only their own team can guess. The other team watches for broken rules.',
+    turns:
+      "After {seconds} seconds, the other team plays. Number the players in each team: the app says who's next.",
     roundsTitle: 'Three rounds, same cards',
-    rounds: 'The same cards are played in every round, with a stricter rule each time:',
+    rounds: 'The same cards come back every round, but you can say less and less:',
     forbiddenWords:
-      'In rounds 1 and 2, never say a word written on the card, a part of it ("sun" for "Sunflower") or a translation of it into another language.',
-    mistakeTitle: 'Broke the rule?',
-    mistake:
-      "If the describer breaks the round's rule, they must skip the card: it comes back later. If the team guessed it anyway, untick it in the review.",
+      'Rounds 1 and 2: never say a word on the card, a part of it ("sun" for "Sunflower") or its translation.',
+    mistake: 'Broke a rule? Skip the card: it comes back later.',
     swipeTitle: 'Guessed or skip',
     swipe: 'Swipe the card, or tap the buttons under it:',
-    swipeRight: 'Right, or Guessed: your team got it.',
-    swipeLeft: 'Left, or Skip: the card goes back and comes again later.',
-    undo: 'Wrong swipe? Tap the round arrow under the timer right away: the card comes back.',
-    timeLimit:
-      'A guess counts only if the team said it before the timer reaches 0. Too slow to swipe the last one? Tick it when you check the turn.',
-    reviewTitle: 'Check the turn',
+    swipeRight: 'Right = guessed: a point for your team.',
+    swipeLeft: 'Left = skip: the card comes back later. Skip as often as you like.',
+    undo: 'Wrong way? Quickly tap this arrow, under the timer.',
+    endTitle: 'When the timer hits 0',
+    secret:
+      'Clue-giver, keep it secret! Cards nobody guessed come back, so saying the word would help the other team.',
+    lastCard: 'Guessed before 0, but no time to swipe? It counts: tick the card in the list.',
     review:
-      'After each turn, everyone checks the guessed cards together. If a rule was broken, untick the card: it goes back into the deck. Points count when you press Confirm.',
+      'The clue-giver reads out the guessed cards. Was a rule broken? Untick the card: it goes back into the deck. Then tap Confirm to score.',
     tryControls: 'Try the controls',
   },
   practice: {
@@ -166,7 +170,7 @@ export const en = {
   },
   ready: {
     starts: '{team} starts!',
-    describes: 'Player {player} describes',
+    clueGiver: 'Clue-giver: Player {player}',
     cardsLeft: { one: '{count} card left', other: '{count} cards left' },
     swipeHint: 'Swipe right = guessed · left = skip',
     silentHint: "Sound off? Check your phone's silent mode",
@@ -182,7 +186,8 @@ export const en = {
     points: '{team}: +{count}',
     hint: "Tap a card to remove it if it wasn't fair: it goes back into the deck.",
     none: 'No cards guessed',
-    timeUp: 'Time ran out on this card. Tick it only if your team guessed it before 0.',
+    timeUp:
+      'Time ran out on this card. Tick it only if your team guessed it before 0. If not, keep it secret: it comes back later.',
     counted: 'Counted',
     notCounted: 'Not counted',
     confirm: 'Confirm',

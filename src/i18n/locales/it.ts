@@ -30,9 +30,9 @@ export const it: Translation = {
       mime: 'solo mimo',
     },
     long: {
-      describe: 'Qualsiasi parola, ma non quelle della carta, né parti o traduzioni',
-      oneWord: 'Una sola parola per carta, non quelle della carta né parti',
-      mime: 'Niente parole, niente suoni',
+      describe: 'Qualsiasi parola, tranne quelle della carta. Niente\u00a0gesti.',
+      oneWord: 'Una sola parola, mai una di quelle della carta. Niente\u00a0gesti.',
+      mime: 'Solo gesti: niente parole, niente suoni.',
     },
   },
   home: {
@@ -106,28 +106,34 @@ export const it: Translation = {
   },
   tutorial: {
     title: 'Come si gioca',
-    goalTitle: 'Lo scopo',
-    goal: 'Un party game competitivo per due squadre: indovinate più carte che potete. Ogni carta indovinata vale un punto e, dopo tre round, vince la squadra con più punti.',
-    teamsTitle: 'Squadre e turni',
+    goalTitle: 'L’obiettivo',
+    goal: 'Indovinate più carte degli avversari! Ogni carta vale un punto: dopo tre round vince la squadra che ne ha di più.',
     teams:
-      'Ideale da {min} a {recommended} giocatori, divisi in due squadre (si può essere anche di più). Le squadre si passano un solo telefono e giocano a turno. In ogni turno un giocatore descrive le carte e la sua squadra ne indovina il più possibile in {seconds} secondi. L’app dice chi descrive dopo.',
+      'Dividetevi in due squadre e passatevi il telefono. L’ideale è da {min} a {recommended} giocatori, ma potete essere anche di più.',
+    clueGiverTitle: 'Il suggeritore',
+    clueGiver:
+      'A ogni turno un giocatore fa il suggeritore: tiene il telefono ed è l’unico a vedere la carta.',
+    guessers:
+      'Può indovinare solo la sua squadra. Gli avversari controllano che rispetti le regole.',
+    turns:
+      'Dopo {seconds} secondi tocca all’altra squadra. Numerate i giocatori di ogni squadra: l’app dice a chi tocca.',
     roundsTitle: 'Tre round, stesse carte',
-    rounds: 'In ogni round si giocano le stesse carte, con una regola più severa ogni volta:',
+    rounds: 'Le stesse carte tornano a ogni round, ma potete dire sempre meno:',
     forbiddenWords:
-      'Nei round 1 e 2 non dire mai una parola scritta sulla carta, una sua parte ("sole" per "Girasole") o una sua traduzione in un’altra lingua.',
-    mistakeTitle: 'Regola infranta?',
-    mistake:
-      'Se chi descrive infrange la regola del round, deve saltare la carta: tornerà più tardi. Se la squadra l’ha indovinata lo stesso, toglietela nel controllo del turno.',
-    swipeTitle: 'Indovinata o salta',
-    swipe: 'Trascina la carta, o tocca i pulsanti sotto:',
-    swipeRight: 'A destra, o Indovinata: la tua squadra l’ha indovinata.',
-    swipeLeft: 'A sinistra, o Salta: la carta torna nel mazzo e ricompare più tardi.',
-    undo: 'Trascinata sbagliata? Tocca subito la freccia tonda sotto il timer: la carta torna indietro.',
-    timeLimit:
-      'Una carta conta solo se la squadra l’ha detta prima che il timer arrivi a 0. Troppo lenti a trascinare l’ultima? Spuntatela nel controllo del turno.',
-    reviewTitle: 'Controllate il turno',
+      'Nei round 1 e 2 non dite mai una parola della carta, una sua parte ("sole" per "Girasole") o la sua traduzione.',
+    mistake: 'Avete infranto una regola? Saltate la carta: tornerà più tardi.',
+    swipeTitle: 'Indovinata o saltata?',
+    swipe: 'Trascinate la carta, o usate i pulsanti in basso:',
+    swipeRight: 'A destra = indovinata: un punto per la squadra.',
+    swipeLeft: 'A sinistra = salta: la carta torna più tardi. Potete saltare quante volte volete.',
+    undo: 'Lato sbagliato? Toccate subito questa freccia, sotto il timer.',
+    endTitle: 'Quando il timer arriva a 0',
+    secret:
+      'Suggeritore, acqua in bocca! Le carte non indovinate tornano in gioco: se dici la parola, aiuti gli avversari.',
+    lastCard:
+      'Indovinata prima dello 0, ma senza il tempo di trascinarla? Vale: spuntatela nella lista.',
     review:
-      'Dopo ogni turno controllate insieme le carte indovinate. Se una regola è stata infranta, togliete la spunta alla carta: torna nel mazzo. I punti contano quando premete Conferma.',
+      'Il suggeritore legge ad alta voce le carte indovinate. Una non era valida? Togliete la spunta: torna nel mazzo. Poi toccate Conferma per segnare i punti.',
     tryControls: 'Prova i comandi',
   },
   practice: {
@@ -159,7 +165,7 @@ export const it: Translation = {
   },
   ready: {
     starts: 'Inizia {team}!',
-    describes: 'Descrive il giocatore {player}',
+    clueGiver: 'Suggeritore: giocatore {player}',
     cardsLeft: { one: 'Resta {count} carta', other: 'Restano {count} carte' },
     swipeHint: 'Destra = indovinata · sinistra = salta',
     silentHint: 'Niente audio? Controlla la modalità silenziosa del telefono',
@@ -176,7 +182,7 @@ export const it: Translation = {
     hint: 'Tocca una carta per toglierla se non era valida: torna nel mazzo.',
     none: 'Nessuna carta indovinata',
     timeUp:
-      'Il tempo è scaduto su questa carta. Spuntatela solo se la squadra l’ha indovinata prima dello 0.',
+      'Il tempo è scaduto su questa carta. Spuntatela solo se la squadra l’ha indovinata prima dello 0. Altrimenti, acqua in bocca: tornerà in gioco.',
     counted: 'Contata',
     notCounted: 'Non contata',
     confirm: 'Conferma',

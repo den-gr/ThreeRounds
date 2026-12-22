@@ -1,18 +1,17 @@
 <script setup lang="ts">
-// The Tutorial (GAMEPLAY §9): the short rules in a sheet. The goal, teams and turns, the three
-// rounds (with their badges, as in the game), swiping and Undo, what to do after breaking a rule
-// and the review. At the bottom Back returns to the screen it was opened from; outside a game, Try the
-// controls opens Practice too.
+// The Tutorial (GAMEPLAY §9): the short rules in a sheet. The goal, the clue-giver, the three rounds
+// (with their badges, as in the game), swiping and Undo, and what happens when the timer hits 0.
+// At the bottom Back returns to the screen it was opened from; outside a game, Try the controls
+// opens Practice too.
 import {
-  IconAlertCircle,
   IconArrowBackUp,
   IconArrowLeft,
   IconCards,
   IconCheck,
+  IconClock,
   IconHandFinger,
-  IconListCheck,
+  IconSpeakerphone,
   IconTrophy,
-  IconUsers,
 } from '@tabler/icons-vue'
 import BaseButton from '@/components/BaseButton.vue'
 import BottomSheet from '@/components/BottomSheet.vue'
@@ -34,7 +33,7 @@ const emit = defineEmits<{ close: []; practice: [] }>()
 
 const rounds = Array.from({ length: ROUND_COUNT }, (_, i) => i + 1)
 /** The numbers come from the config, so the Tutorial never disagrees with Setup. */
-const teamsParams = {
+const numbers = {
   min: MIN_PLAYERS_PER_TEAM * TEAM_COUNT,
   recommended: RECOMMENDED_MAX_PLAYERS,
   seconds: TURN_DURATION_MS / MS_PER_SECOND,
@@ -49,14 +48,17 @@ const teamsParams = {
         {{ t('tutorial.goalTitle') }}
       </h3>
       <p>{{ t('tutorial.goal') }}</p>
+      <p>{{ t('tutorial.teams', numbers) }}</p>
     </section>
 
     <section class="rule">
       <h3 class="rule-title">
-        <span class="rule-icon"><IconUsers aria-hidden="true" /></span>
-        {{ t('tutorial.teamsTitle') }}
+        <span class="rule-icon"><IconSpeakerphone aria-hidden="true" /></span>
+        {{ t('tutorial.clueGiverTitle') }}
       </h3>
-      <p>{{ t('tutorial.teams', teamsParams) }}</p>
+      <p>{{ t('tutorial.clueGiver') }}</p>
+      <p>{{ t('tutorial.guessers') }}</p>
+      <p>{{ t('tutorial.turns', numbers) }}</p>
     </section>
 
     <section class="rule">
@@ -72,6 +74,7 @@ const teamsParams = {
         </li>
       </ol>
       <p class="note">{{ t('tutorial.forbiddenWords') }}</p>
+      <p>{{ t('tutorial.mistake') }}</p>
     </section>
 
     <section class="rule">
@@ -92,22 +95,15 @@ const teamsParams = {
         <span class="action undo"><IconArrowBackUp aria-hidden="true" /></span>
         {{ t('tutorial.undo') }}
       </p>
-      <p class="muted">{{ t('tutorial.timeLimit') }}</p>
     </section>
 
     <section class="rule">
       <h3 class="rule-title">
-        <span class="rule-icon"><IconAlertCircle aria-hidden="true" /></span>
-        {{ t('tutorial.mistakeTitle') }}
+        <span class="rule-icon"><IconClock aria-hidden="true" /></span>
+        {{ t('tutorial.endTitle') }}
       </h3>
-      <p>{{ t('tutorial.mistake') }}</p>
-    </section>
-
-    <section class="rule">
-      <h3 class="rule-title">
-        <span class="rule-icon"><IconListCheck aria-hidden="true" /></span>
-        {{ t('tutorial.reviewTitle') }}
-      </h3>
+      <p class="note">{{ t('tutorial.secret') }}</p>
+      <p>{{ t('tutorial.lastCard') }}</p>
       <p>{{ t('tutorial.review') }}</p>
     </section>
 
@@ -182,7 +178,7 @@ const teamsParams = {
   gap: var(--space-xs);
 }
 
-/* The rule players break most often, on a blush note so it stands out. */
+/* The rules players break most often, on a blush note so they stand out. */
 .note {
   padding: var(--space-sm) var(--space-md);
   border: var(--border);
