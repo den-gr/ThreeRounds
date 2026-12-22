@@ -188,6 +188,8 @@ export const en = {
     none: 'No cards guessed',
     timeUp:
       'Time ran out on this card. Tick it only if your team guessed it before 0. If not, keep it secret: it comes back later.',
+    /** Covers the card on screen at 0 until the clue-giver taps it. */
+    reveal: 'Clue-giver only: tap to see',
     counted: 'Counted',
     notCounted: 'Not counted',
     confirm: 'Confirm',

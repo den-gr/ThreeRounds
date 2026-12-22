@@ -183,6 +183,7 @@ export const it: Translation = {
     none: 'Nessuna carta indovinata',
     timeUp:
       'Il tempo è scaduto su questa carta. Spuntatela solo se la squadra l’ha indovinata prima dello 0. Altrimenti, acqua in bocca: tornerà in gioco.',
+    reveal: 'Solo suggeritore: tocca per vedere',
     counted: 'Contata',
     notCounted: 'Non contata',
     confirm: 'Conferma',

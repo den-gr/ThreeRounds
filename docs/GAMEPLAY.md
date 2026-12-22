@@ -117,11 +117,11 @@ During the turn, **Undo** takes back only the last action, and only for a moment
 
 ### 5.1 Review screen (`turnSummary` phase), after every turn
 - Lists every card solved in this turn, each with a ✓ toggle. Tap to untick → the card will return to the deck. Tap again to re-tick.
-- Below the list, when the turn ended because time ran out: the **card that was on screen at 0**, unticked, with one line: "Time ran out on this card. Tick it only if your team guessed it before 0. If not, keep it secret: it comes back later." Ticked, it counts like a guessed card (on Confirm it leaves the deck; if it was the round's last card, the round ends). Unticked, it stays at the back of the deck. There is no such card when the turn ended because the deck ran out.
+- Below the list, when the turn ended because time ran out: the **card that was on screen at 0**, unticked, with one line: "Time ran out on this card. Tick it only if your team guessed it before 0. If not, keep it secret: it comes back later." The card is **face down** until the clue-giver taps it ("Clue-giver only: tap to see"), so nobody reads the secret word by accident; then it can be ticked. Ticked, it counts like a guessed card (on Confirm it leaves the deck; if it was the round's last card, the round ends). Unticked, it stays at the back of the deck. There is no such card when the turn ended because the deck ran out.
 - Shows the live total for the turn ("Team A: +7").
 - **Confirm** button. Points are only added to the score on Confirm; until then nothing is final.
 - Also shown when the turn had zero guessed cards (with a "No cards guessed" message, and the card on screen at 0 below it), so the flow is always the same.
-- The clue-giver keeps the phone and reads out the guessed cards, so the opposing team can check them. They don't pass the phone around here: the card on screen at 0 is still secret (§4.1).
+- The clue-giver keeps the phone and reads out the guessed cards, so the opposing team can check them. They don't pass the phone around here: the card on screen at 0 is still secret (§4.1), so it also starts face down.
 
 ### 5.2 Consequences for the logic
 - The end-of-round check ("deck empty?") happens **after** Confirm, not when the last card is swiped. Unticking a card in the review can reopen a round that looked finished; the other team then plays it on.
