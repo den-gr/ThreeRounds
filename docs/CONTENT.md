@@ -61,9 +61,11 @@ The app finds the new pack automatically. Nothing else to change. (If `npm run d
 2. Add at least one pack (better two, so players can choose).
 3. Check that the font covers the language's letters (STYLE.md §3). Italian, Spanish, French and German are fine; Greek or Cyrillic need a fallback font.
 
-For now the cards always follow the UI language (TECHNICAL §6): Setup shows the packs of the UI language the players chose, or the English packs if that language has none. So a new card language appears in Setup only when the same UI language exists too (§3), and its first pack replaces all the English ones for its players (Italian has only `it/movies.json` so far).
+For now the cards always follow the UI language (TECHNICAL §6): Setup shows the packs of the UI language the players chose, or the English packs if that language has none. So a new card language appears in Setup only when the same UI language exists too (§3), and its first pack replaces all the English ones for its players (Italian has a version of every English pack).
 
 A translated pack keeps the file name and the card ids of the English pack it comes from (`it/movies.json` ↔ `en/movies.json`, card `001` is the same film), with the title the film or name has in that language.
+
+**Localize, don't only translate:** a card that means little to the language's players can be replaced by one from their culture (in `it/famous-people.json`, Jannik Sinner takes the place of Rafael Nadal). Replace at most a third of the pack. A replacement is a different card, so it gets a new id, from `201` up, and the id of the English card it replaces is left out. Replacements are listed at the end of the file.
 
 ---
 

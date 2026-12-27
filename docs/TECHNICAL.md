@@ -141,7 +141,10 @@ three-rounds/
 │   │   │   ├── animals.json
 │   │   │   └── after-dark.json       # 18+ (adult: true)
 │   │   └── it/
-│   │       └── movies.json           # Italian titles of the same films
+│   │       ├── movies.json           # Italian titles of the same films
+│   │       ├── famous-people.json    # The other English packs in Italian, some cards
+│   │       ├── animals.json          #   replaced by Italian ones (docs/CONTENT.md §2)
+│   │       └── after-dark.json       # 18+ (adult: true)
 │   ├── i18n/                     # UI texts: every user-visible string lives here (see §6.1)
 │   │   ├── index.ts              # t() helper, current locale, fallback to English, phone language match
 │   │   └── locales/
@@ -338,7 +341,7 @@ They are separate on purpose, so a later version can let players mix them (e.g. 
 - Other locales are typed as `Translation = typeof en`, so a missing key is a compile error too (and `i18n.test.ts` double-checks).
 - Simple placeholders: `t('turn.points', { count: 3 })` → `"3 points"`. Plural forms handled with a `{one, other}` object only where needed.
 - Missing key at runtime → falls back to English, never shows a blank.
-- Supported UI languages are listed in `src/config/locales.config.ts`. Now: `en` and `it`. Italian has one card pack so far (Movies); while the card language follows the UI language, Italian players get only the Italian packs.
+- Supported UI languages are listed in `src/config/locales.config.ts`. Now: `en` and `it`. Italian has a version of every English card pack; while the card language follows the UI language, Italian players get only the Italian packs.
 
 ### 6.2 Card pack format
 One JSON file = one pack. Example `src/packs/en/movies.json`:

@@ -141,9 +141,9 @@ describe('useSettingsStore', () => {
   it('offers the packs of the language, and only those when it has some (TECHNICAL §6)', () => {
     const store = useSettingsStore()
     store.setUiLocale('it')
-    expect(store.packsOn.map((pack) => pack.id)).toEqual(['it-movies'])
-    store.setPackOn('it-movies', false) // the only one: it stays on
-    expect(store.packsOn.map((pack) => pack.id)).toEqual(['it-movies'])
+    expect(store.packsOn.map((pack) => pack.id)).toContain('it-movies')
+    expect(store.packsOn.every((pack) => pack.language === 'it')).toBe(true)
+    expect(store.adultPacksOn.every((pack) => pack.language === 'it')).toBe(true)
   })
 
   it('remembers the setup of a game, but never adult packs', () => {
