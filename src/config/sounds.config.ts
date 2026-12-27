@@ -76,6 +76,17 @@ export const SOUNDS = {
     volume: 0.18,
     notes: [{ frequency: 520, toFrequency: 860, start: 0, length: 0.06 }],
   },
+  /** Secret mode on: a quick run upwards. */
+  unlock: {
+    wave: 'triangle',
+    volume: 0.2,
+    notes: [
+      { frequency: 587, start: 0, length: 0.1 },
+      { frequency: 784, start: 0.07, length: 0.1 },
+      { frequency: 988, start: 0.14, length: 0.1 },
+      { frequency: 1319, start: 0.21, length: 0.35 },
+    ],
+  },
   /** Short three-note phrase. */
   roundEnd: {
     wave: 'triangle',
@@ -120,6 +131,7 @@ export const VIBRATIONS = {
   guessed: 30,
   skip: 15,
   timeUp: 300,
+  unlock: 60,
 } as const
 
 export type VibrationName = keyof typeof VIBRATIONS

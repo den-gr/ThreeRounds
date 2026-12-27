@@ -234,6 +234,7 @@ Sounds tell the other players what's happening without looking at the screen. So
 | Time up | Low double tone (clear but not a harsh buzzer) | 300 ms |
 | Undo | Two soft notes stepping down, like rewinding | — |
 | Review: untick (or tick again) a card | Small "pop" | — |
+| Secret mode on | Quick four-note run upwards (a soft tick for each of the last taps before it) | 60 ms |
 | Round end | Short three-note phrase | — |
 | Game end | Short melody | — |
 
@@ -250,7 +251,7 @@ Sounds tell the other players what's happening without looking at the screen. So
 
 | Screen | Look |
 |---|---|
-| Home | Full logo + "Three Rounds" in a large size. Under it, for newcomers, what the game is: a one-sentence tagline with the number of players (`--font-heading`), and a small white pill with the idea in a few words (just one phone, the three rounds). If a saved game exists, **Continue game** is the main (filled) button and **New game** is secondary; otherwise New game is the main button. Then **Tutorial** (secondary button) and **Settings** (small underlined link on a white pill, §4.1). No Exit button on the web (GAMEPLAY §9). First launch: a note-style bubble "New here? Start with the Tutorial" above the buttons (blush, slightly tilted like a sticky note). Update banner (PWA) as a small card at the top, Home only |
+| Home | Full logo + "Three Rounds" in a large size. Under it, for newcomers, what the game is: a one-sentence tagline with the number of players (`--font-heading`), and a small white pill with the idea in a few words (just one phone, the three rounds). While the name is tapped for secret mode (GAMEPLAY §3.2), this pill turns blush and shows the countdown and the result, so nothing on the screen moves. If a saved game exists, **Continue game** is the main (filled) button and **New game** is secondary; otherwise New game is the main button. Then **Tutorial** (secondary button) and **Settings** (small underlined link on a white pill, §4.1). No Exit button on the web (GAMEPLAY §9). First launch: a note-style bubble "New here? Start with the Tutorial" above the buttons (blush, slightly tilted like a sticky note). Update banner (PWA) as a small card at the top, Home only |
 | Setup | White panels on paper: Teams (team pill, name field + player stepper − 2 +), Packs (toggle chips with card count; adult packs in a separate collapsed group behind a "Show the 18+ packs" button, each chip with the "18+" pill, see GAMEPLAY §3.1), then Cards below the packs, which limit it: a slider (thin outlined track filled in ink up to a white round knob with the soft shadow, 48 px tall to touch) with the number in `--font-heading` next to the panel heading and the two ends written small under it. No card-language choice for now (TECHNICAL §6). "Try the controls" link. Start button sticky at the bottom |
 | Ready | **The whole screen takes the team's tint** (§4.1), so everyone sees whose turn it is from across the room. "Team B starts!" on the first turn, the team pill, a large "Clue-giver: Player 2", round badge, rule in one line, cards left, the two teams' scores side by side, "18+" pill if relevant, big Start. ☰ menu top right. Above Start, small white pills: "Swipe right = guessed · left = skip" and, the very first time (with sound on), "Sound off? Check your phone's silent mode" (§7) |
 | Play | §5 |

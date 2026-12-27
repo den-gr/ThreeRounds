@@ -50,6 +50,10 @@ export const en = {
     discardConfirm: 'Discard',
     tutorial: 'Tutorial',
     settings: 'Settings',
+    /** Secret mode (GAMEPLAY §3.2): the last taps, turned on, and tapped again later. */
+    secretTapsLeft: { one: '{count} more tap…', other: '{count} more taps…' },
+    secretUnlocked: 'Secret mode on: all secret packs unlocked!',
+    secretAlreadyOn: 'Secret mode is already on',
     firstLaunchHint: 'New here? Start with the Tutorial',
   },
   setup: {

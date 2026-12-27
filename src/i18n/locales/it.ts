@@ -47,6 +47,9 @@ export const it: Translation = {
     discardConfirm: 'Elimina',
     tutorial: 'Tutorial',
     settings: 'Impostazioni',
+    secretTapsLeft: { one: 'Ancora {count} tocco…', other: 'Ancora {count} tocchi…' },
+    secretUnlocked: 'Modalità segreta: tutti i mazzi segreti sbloccati!',
+    secretAlreadyOn: 'La modalità segreta è già attiva',
     firstLaunchHint: 'Prima volta? Inizia dal Tutorial',
   },
   setup: {

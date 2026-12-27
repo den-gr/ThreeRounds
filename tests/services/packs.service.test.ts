@@ -19,12 +19,27 @@ describe('pack list', () => {
   })
 
   it('offers the packs of the UI language', () => {
-    const ids = packsForLanguage('en').map((pack) => pack.id)
+    const ids = packsForLanguage('en', false).map((pack) => pack.id)
     expect(ids).toEqual(expect.arrayContaining(['en-movies', 'en-famous-people']))
   })
 
   it('falls back to the English packs for a language without packs', () => {
-    expect(packsForLanguage('xx')).toEqual(packsForLanguage('en'))
+    expect(packsForLanguage('xx', false)).toEqual(packsForLanguage('en', false))
+  })
+
+  it('leaves out secret packs until they are unlocked (GAMEPLAY §3.2)', () => {
+    const secretIds = listPacks()
+      .filter((pack) => pack.secret)
+      .map((pack) => pack.id)
+    expect(secretIds).toContain('it-mangoh')
+    for (const { language } of listPacks()) {
+      const locked = packsForLanguage(language, false)
+      expect(locked.length).toBeGreaterThan(0) // every language has a pack to play with
+      expect(locked.some((pack) => pack.secret)).toBe(false)
+      expect(packsForLanguage(language, true)).toEqual(
+        listPacks().filter((pack) => pack.language === language),
+      )
+    }
   })
 })
 

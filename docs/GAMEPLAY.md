@@ -58,6 +58,15 @@ Some packs contain adult content. They're marked `"adult": true` in their file (
 - While an adult pack is in play, the Ready screen shows a small "18+" marker.
 - Practice mode never uses adult packs.
 
+### 3.2 Secret packs and secret mode
+Some packs are only for people who know about them. They're marked `"secret": true` in their file (TECHNICAL §6.2).
+- Until secret mode is on, a secret pack is hidden everywhere: Setup, Settings and Practice behave as if it didn't exist, also for players who used it before it became secret.
+- **Turning it on**, like a phone's developer mode: tap the name "Three Rounds" on Home `SECRET_UNLOCK_TAPS` times (`game.config.ts`). The first taps show nothing; the last ones are counted down ("2 more taps…"); then "Secret mode on: all secret packs unlocked!". Leaving Home starts the count again.
+- It unlocks the secret packs of **every language at once**, whatever the current one. The message never lists them.
+- It is saved on the phone for good. From then on, secret packs are like any other: a switch in Settings, a choice in Setup. An 18+ secret pack still follows all of §3.1.
+- Tapping the name again later only says that secret mode is already on.
+- Hidden, not private: the repo is public and the pack files are part of the site.
+
 ---
 
 ## 4. Turn structure
@@ -197,7 +206,7 @@ flowchart TD
 
 | Screen | Phase | Content |
 |---|---|---|
-| Home | (app screen) | Logo, a short tagline saying what the game is and for how many players (from the minimum to the recommended maximum, §3), **Continue game** (main button, only if a saved game exists), **New game**, **Tutorial**, **Settings**. If a saved game was deleted because the app was updated, a one-time note says so (TECHNICAL §7.1) |
+| Home | (app screen) | Logo, a short tagline saying what the game is and for how many players (from the minimum to the recommended maximum, §3), **Continue game** (main button, only if a saved game exists), **New game**, **Tutorial**, **Settings**. If a saved game was deleted because the app was updated, a one-time note says so (TECHNICAL §7.1). Many taps on the name turn secret mode on (§3.2) |
 | Tutorial | (overlay) | The short rules, in five sections of a few short sentences each: **the goal** (guess more cards than the other team; how many players), **the clue-giver** (only they see the card, only their team guesses, who plays next), **the three rounds** (rounds 1 and 2: no word of the card, no part of one, no translation, no gestures; broke a rule → skip the card), **guessed or skip** (swipe directions, Undo right after a wrong swipe), **when the timer hits 0** (keep unguessed words secret, tick the last card if it was guessed before 0, how the review works). At the bottom **Back** returns to the screen it was opened from (from Home: the main menu); opened from Home, a **Try the controls** button also opens Practice (§8) |
 | Practice | (overlay) | §8. Looks like the Play screen, full screen |
 | Settings | (overlay) | **UI language** (a list of the supported languages: English and Italian for now; on the first start it follows the phone's language). **Sound on/off**. **Card packs**: a switch per pack of the card language; only switched-on packs are offered in Setup and Practice. At least one pack stays on. A pack added later starts switched on. **18+ packs**: their own group, a switch per adult pack of the card language (with the "18+" marker); all of them may be off. Only switched-on ones appear in Setup's 18+ group, which still asks for the confirmation every time (§3.1) |
@@ -240,3 +249,4 @@ flowchart TD
 | 13 | Adult packs | Marked in the pack file, hidden and never pre-selected, confirmation every new setup; kept on Play again (§3.1) |
 | 14 | Ending | "End game" deletes the game; "Home"/Back keeps it saved for Continue |
 | 15 | Packs in Settings | Settings switches packs on/off; Setup offers only the switched-on ones and still picks per game. 18+ packs have their own switches (all may be off); Setup still asks for the age every time and never pre-selects them |
+| 16 | Secret packs | Marked in the pack file, hidden everywhere until secret mode is turned on by tapping the name on Home many times; one unlock for all languages, saved on the phone, never listed (§3.2) |

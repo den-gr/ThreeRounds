@@ -1,5 +1,5 @@
 // Pinia store for settings and the last setup choices (TECHNICAL §7.1): language (the phone's on
-// the first start), sound, the packs switched on, hint flags. Saved forever; on load every field is
+// the first start), sound, the packs switched on, secret mode, hint flags. Saved forever; on load every field is
 // checked and a missing or invalid one falls back to its default.
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
@@ -37,6 +37,8 @@ export interface AppSettings {
    * without the age confirmation.
    */
   packsOff: string[]
+  /** Secret mode: the secret packs of every language are offered too (GAMEPLAY §3.2). */
+  secretUnlocked: boolean
   /** "New here? Start with the Tutorial" on Home, until the first tap on a Home button. */
   firstLaunchHintSeen: boolean
   /** "Sound off? Check your phone's silent mode" on the Ready screen, shown once (STYLE §7). */
@@ -54,6 +56,7 @@ export function defaultSettings(): AppSettings {
     ],
     soundOn: true,
     packsOff: [],
+    secretUnlocked: false,
     firstLaunchHintSeen: false,
     silentHintSeen: false,
   }
@@ -93,6 +96,7 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     teams: [cleanTeam(teams[0], defaults.teams[0]), cleanTeam(teams[1], defaults.teams[1])],
     soundOn: bool(raw.soundOn, defaults.soundOn),
     packsOff: existingPackIds(raw.packsOff),
+    secretUnlocked: bool(raw.secretUnlocked, defaults.secretUnlocked),
     firstLaunchHintSeen: bool(raw.firstLaunchHintSeen, defaults.firstLaunchHintSeen),
     silentHintSeen: bool(raw.silentHintSeen, defaults.silentHintSeen),
   }
@@ -146,8 +150,13 @@ export const useSettingsStore = defineStore('settings', () => {
     })
   }
 
-  /** The packs of the card language, for Settings, Setup and Practice (TECHNICAL §6). */
-  const languagePacks = computed(() => packsForLanguage(locale.value))
+  /**
+   * The packs of the card language, for Settings, Setup and Practice (TECHNICAL §6). The only
+   * list they read, so a secret pack left out here is hidden everywhere.
+   */
+  const languagePacks = computed(() =>
+    packsForLanguage(locale.value, settings.value.secretUnlocked),
+  )
   /** The card language's packs switched on in Settings, never adult ones (GAMEPLAY §9). */
   const packsOn = computed(() => switchedOnPacks(languagePacks.value, settings.value.packsOff))
   /** The card language's 18+ packs switched on: the ones Setup's 18+ group offers (§3.1). */
@@ -161,6 +170,11 @@ export const useSettingsStore = defineStore('settings', () => {
    */
   function setPackOn(packId: string, on: boolean): void {
     update({ packsOff: switchPack(languagePacks.value, settings.value.packsOff, packId, on) })
+  }
+
+  /** Secret mode on, for good (GAMEPLAY §3.2). */
+  function unlockSecretPacks(): void {
+    update({ secretUnlocked: true })
   }
 
   function markFirstLaunchHintSeen(): void {
@@ -181,6 +195,7 @@ export const useSettingsStore = defineStore('settings', () => {
     setSoundOn,
     setPackOn,
     rememberSetup,
+    unlockSecretPacks,
     markFirstLaunchHintSeen,
     markSilentHintSeen,
   }

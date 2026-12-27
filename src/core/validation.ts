@@ -31,7 +31,7 @@ export function validatePack(data: unknown, source: string): PackCheck {
   const fail = (message: string) => errors.push(`${source}: ${message}`)
   if (!isRecord(data)) return { pack: null, errors: [`${source}: not a JSON object`] }
 
-  const { id, language, name, description, version, adult, cards } = data
+  const { id, language, name, description, version, adult, secret, cards } = data
   if (!isNonEmptyString(language)) fail('"language" must be a language code like "en"')
   if (!isNonEmptyString(id) || !/^[a-z0-9]+(-[a-z0-9]+)+$/.test(id)) {
     fail('"id" must look like "<language>-<slug>", e.g. "en-movies"')
@@ -44,6 +44,7 @@ export function validatePack(data: unknown, source: string): PackCheck {
     fail('"version" must be a whole number from 1')
   }
   if (adult !== undefined && typeof adult !== 'boolean') fail('"adult" must be true or false')
+  if (secret !== undefined && typeof secret !== 'boolean') fail('"secret" must be true or false')
   if (!Array.isArray(cards) || cards.length === 0) {
     fail('"cards" must be a non-empty list')
   } else {
@@ -86,6 +87,7 @@ export function toPackInfo(pack: CardPack, path: string): PackInfo {
     description: pack.description,
     version: pack.version,
     adult: pack.adult ?? false,
+    secret: pack.secret ?? false,
     cardCount: pack.cards.length,
     path,
   }

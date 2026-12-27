@@ -145,7 +145,7 @@ three-rounds/
 │   │       ├── famous-people.json    # The other English packs in Italian, some cards
 │   │       ├── animals.json          #   replaced by Italian ones (docs/CONTENT.md §2)
 │   │       ├── after-dark.json       # 18+ (adult: true)
-│   │       └── mangoh.json           # Italian only: programming and university in Romagna
+│   │       └── mangoh.json           # Italian only, secret: programming and university in Romagna
 │   ├── i18n/                     # UI texts: every user-visible string lives here (see §6.1)
 │   │   ├── index.ts              # t() helper, current locale, fallback to English, phone language match
 │   │   └── locales/
@@ -366,6 +366,7 @@ One JSON file = one pack. Example `src/packs/en/movies.json`:
 - `cards` are objects (not plain strings) so optional fields can be added later without breaking old packs (e.g. `difficulty`, `hint`, `category`).
 - The pack `name` and `description` are written in the pack's own language.
 - `adult`: optional, default `false`. `true` marks +18 content. Adult packs are never pre-selected, never restored from "last used" settings, never used in Practice, and need the 18+ confirmation in setup (GAMEPLAY §3.1).
+- `secret`: optional, default `false`. `true` hides the pack until secret mode is on (GAMEPLAY §3.2). `packsForLanguage` leaves it out of the one list that Setup, Settings and Practice read.
 - Card text: 1–40 characters, no leading/trailing spaces. Recommended pack size: **at least 60 cards**, so a 50-card game from one pack still has variety.
 
 ### 6.3 How packs are loaded
@@ -375,7 +376,7 @@ One JSON file = one pack. Example `src/packs/en/movies.json`:
   - The cards are loaded with a lazy `import.meta.glob('/src/packs/*/*.json')`: Vite turns each pack into its own small file, downloaded only when that pack is used (selected in Setup, or a game starts).
   - The PWA still caches every pack file for offline play.
   - In `npm run dev`, the index follows the pack files: editing, adding or deleting a pack (or a whole language folder) rebuilds it and reloads the page. No restart needed.
-- Each pack is validated by `core/validation.ts`: required fields, card text length, no duplicate cards, `adult` is boolean if present, and its language matches its folder.
+- Each pack is validated by `core/validation.ts`: required fields, card text length, no duplicate cards, `adult` and `secret` are booleans if present, and its language matches its folder.
   - The plugin skips invalid packs with a build warning.
   - `packs.service` checks again when it loads a pack's cards.
   - `packs.test.ts` makes invalid packs fail the tests (and the deploy) first.
@@ -397,7 +398,7 @@ One JSON file = one pack. Example `src/packs/en/movies.json`:
 ### 7.1 How
 - Two separate saved items (keys in `storage.config.ts`):
   - **game**: the whole `GameState`; deleted when a game ends or is ended from the menu.
-  - **settings**: UI language, last **non-adult** packs, the packs switched off in Settings (GAMEPLAY §9; 18+ ones too: that only hides them from Setup's 18+ group, it never selects one), number of cards, team sizes and names, sound on/off, "first launch hint seen", "silent-mode hint seen"; kept forever. A setting an older version saved and this one doesn't know is dropped. The 18+ confirmation is **never** saved.
+  - **settings**: UI language, last **non-adult** packs, the packs switched off in Settings (GAMEPLAY §9; 18+ ones too: that only hides them from Setup's 18+ group, it never selects one), number of cards, team sizes and names, sound on/off, secret mode on (GAMEPLAY §3.2), "first launch hint seen", "silent-mode hint seen"; kept forever. A setting an older version saved and this one doesn't know is dropped. The 18+ confirmation is **never** saved.
 - `GameState` is a plain serializable object (no classes, no functions, no `Date` objects; times as numbers in ms).
 - The game store saves the game together with the Setup choices it came from (needed for Play again). It saves on **every state change** (a synchronous Vue `watch` on the store state) and also on `visibilitychange → hidden` / `pagehide` (the last reliable moment on mobile).
 - On app start the app always opens on **Home**. If a valid saved game exists, Home shows **Continue game** as the main button; Continue restores the saved phase. **New game** with a saved game asks "Discard the current game?" first.
@@ -589,6 +590,7 @@ Card packs are written separately from the code (they can be drafted with Claude
 - Back twice quickly during a turn (no tap in between) → the page is left; coming back (Forward, the tab, or the older Three Rounds page Back lands on) shows Home with Continue game. Same with a second tab: start a game in one, switch to the other → it reloads with Continue game.
 - Sound on/off, iPhone silent switch hint, vibration on Android.
 - 18+ flow: hidden by default, confirmation, not restored in the next setup, never in Practice.
+- Secret packs: not in Setup, Settings or Practice at first; tap the name on Home → the last taps are counted down, then secret mode is on (sound, no page zoom); the packs are there in every language that has some, also after a reload.
 - PWA: install, open in airplane mode, deploy a new version → update banner appears only on Home.
 - Reduce motion turned on in the phone settings.
 - Long card texts (40 characters) fit without being cut.

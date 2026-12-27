@@ -5,6 +5,7 @@
   "description": "Programmazione, università e vita da informatici in Romagna",
   "version": 1,
   "adult": false,
+  "secret": true,
   "cards": [
     { "id": "001", "text": "Eccellenza tecnica" },
     { "id": "002", "text": "Forlì" },

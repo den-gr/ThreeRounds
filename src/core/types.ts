@@ -20,6 +20,8 @@ export interface CardPack {
   version: number
   /** +18 content (GAMEPLAY §3.1). Missing means false. */
   adult?: boolean
+  /** Hidden until secret mode is on (GAMEPLAY §3.2). Missing means false. */
+  secret?: boolean
   cards: PackCard[]
 }
 
@@ -34,6 +36,7 @@ export interface PackInfo {
   description: string
   version: number
   adult: boolean
+  secret: boolean
   cardCount: number
   /** The pack file, e.g. `/src/packs/en/movies.json`; used to load its cards when needed. */
   path: string

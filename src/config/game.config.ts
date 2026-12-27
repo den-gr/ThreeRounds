@@ -52,5 +52,10 @@ export const FINAL_SECONDS = 5
 export const CARD_TEXT_MAX_LENGTH = 40
 /** The card word shrinks until it fits in this many lines (STYLE §3); it's never cut off. */
 export const CARD_MAX_LINES = 3
+/** Taps on the name on Home that turn secret mode on (GAMEPLAY §3.2). */
+export const SECRET_UNLOCK_TAPS = 10
+/** The last taps are counted down on screen, from this many left. */
+export const SECRET_COUNTDOWN_TAPS = 3
+
 /** v1 needs at least this many cards in each starter pack (TECHNICAL §14.1). */
 export const RECOMMENDED_PACK_SIZE = 60

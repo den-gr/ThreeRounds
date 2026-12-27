@@ -1,13 +1,20 @@
 <script setup lang="ts">
-// Home (GAMEPLAY §9, STYLE §8): the name in large letters (the logo joins in M7) with a
-// tagline telling newcomers what this is, Continue game when an unfinished game is saved, New game, Tutorial and a small Settings link. The first time,
-// a note suggests the Tutorial; and a one-time note says when an old saved game was deleted
-// (TECHNICAL §7.1). Tutorial and Settings open on top of Home (App.vue shows them).
-import { ref } from 'vue'
+// Home (GAMEPLAY §9, STYLE §8): the name in large letters (the logo joins in M7) with a tagline,
+// Continue game when an unfinished game is saved, New game, Tutorial and a small Settings link;
+// notes for the first launch and for a deleted old save (TECHNICAL §7.1). Tapping the name many
+// times turns secret mode on (GAMEPLAY §3.2). App.vue shows Tutorial and Settings on top of Home.
+import { computed, ref } from 'vue'
 import BaseButton from '@/components/BaseButton.vue'
-import { MIN_PLAYERS_PER_TEAM, RECOMMENDED_MAX_PLAYERS, TEAM_COUNT } from '@/config/game.config'
+import {
+  MIN_PLAYERS_PER_TEAM,
+  RECOMMENDED_MAX_PLAYERS,
+  SECRET_COUNTDOWN_TAPS,
+  SECRET_UNLOCK_TAPS,
+  TEAM_COUNT,
+} from '@/config/game.config'
 import { t } from '@/i18n'
 import ConfirmDialog from '@/overlays/ConfirmDialog.vue'
+import { playSound, vibrate } from '@/services/feedback.service'
 import { useGameStore } from '@/stores/game.store'
 import { useSettingsStore } from '@/stores/settings.store'
 
@@ -18,6 +25,32 @@ const confirmingDiscard = ref(false)
 
 /** The player numbers of the tagline: the fewest who can play, and the most recommended. */
 const playerRange = { min: MIN_PLAYERS_PER_TEAM * TEAM_COUNT, max: RECOMMENDED_MAX_PLAYERS }
+
+/** Taps on the name since Home opened; leaving Home starts again from 0. */
+const nameTaps = ref(0)
+const alreadySecret = settings.settings.secretUnlocked
+const tapsLeft = computed(() => SECRET_UNLOCK_TAPS - nameTaps.value)
+
+function tapName(): void {
+  nameTaps.value += 1
+  if (settings.settings.secretUnlocked) return
+  if (tapsLeft.value <= 0) {
+    settings.unlockSecretPacks()
+    playSound('unlock')
+    vibrate('unlock')
+  } else if (tapsLeft.value <= SECRET_COUNTDOWN_TAPS) {
+    playSound('tick')
+  }
+}
+
+/** What the pill under the tagline says about secret mode; empty: the usual pitch. */
+const secretMessage = computed(() => {
+  if (nameTaps.value === 0) return ''
+  if (alreadySecret) return t('home.secretAlreadyOn')
+  if (settings.settings.secretUnlocked) return t('home.secretUnlocked')
+  if (tapsLeft.value > SECRET_COUNTDOWN_TAPS) return ''
+  return t('home.secretTapsLeft', { count: tapsLeft.value })
+})
 
 /** With a saved game, New game first asks to discard it. */
 function newGame(): void {
@@ -35,9 +68,12 @@ function discardAndSetUp(): void {
 <template>
   <section class="screen">
     <header class="intro">
-      <h1 class="app-name">{{ t('app.name') }}</h1>
+      <h1 class="app-name" @click="tapName">{{ t('app.name') }}</h1>
       <p class="tagline">{{ t('home.tagline', playerRange) }}</p>
-      <p class="pitch small">{{ t('home.pitch') }}</p>
+      <p class="pitch small" :class="{ secret: secretMessage }" role="status">
+        <span class="usual">{{ t('home.pitch') }}</span>
+        <span v-if="secretMessage">{{ secretMessage }}</span>
+      </p>
     </header>
 
     <div v-if="store.outdatedSaveDeleted" class="panel" role="status">
@@ -86,6 +122,10 @@ function discardAndSetUp(): void {
 .app-name {
   font-size: var(--font-hero);
   line-height: var(--line-height-card);
+  /* Many quick taps (secret mode) must not zoom the page or select the text. */
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* Large enough to sit directly on the background (STYLE §4.1). */
@@ -101,6 +141,22 @@ function discardAndSetUp(): void {
   border-radius: var(--radius-pill);
   background: var(--color-card);
   text-wrap: balance;
+}
+
+/* The pill speaks about secret mode for a moment: blush, like the sticky note. The message lies on
+   the usual text, which is hidden but keeps its room, so the name doesn't move under the finger. */
+.pitch.secret {
+  display: grid;
+  align-items: center;
+  background: var(--color-stack-2);
+}
+
+.pitch.secret > span {
+  grid-area: 1 / 1;
+}
+
+.pitch.secret > .usual {
+  visibility: hidden;
 }
 
 /* In the thumb zone, but lifted off the bottom edge so they don't feel pushed out of the screen. */

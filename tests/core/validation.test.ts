@@ -18,6 +18,11 @@ describe('validatePack', () => {
     expect(errorsOf({ ...valid, adult: true })).toEqual([])
   })
 
+  it('accepts "secret": true or false, nothing else', () => {
+    expect(errorsOf({ ...valid, secret: true })).toEqual([])
+    expect(errorsOf({ ...valid, secret: 'yes' })).toHaveLength(1)
+  })
+
   it('reports each problem with the file name', () => {
     const errors = errorsOf({ ...valid, id: 'movies', version: 0, adult: 'yes' })
     expect(errors).toHaveLength(3)
@@ -66,6 +71,7 @@ describe('toPackInfo', () => {
       description: '',
       version: 1,
       adult: false,
+      secret: false,
       cardCount: 3,
       path: '/src/packs/en/test.json',
     })

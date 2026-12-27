@@ -38,6 +38,7 @@ The app finds the new pack automatically. Nothing else to change. (If `npm run d
 | `name`, `description` | Written in the pack's language; name max ~24 characters |
 | `version` | Start at 1; add 1 whenever cards change |
 | `adult` | `true` only for +18 content. Adult packs are hidden by default and need an age confirmation |
+| `secret` | Optional. `true` hides the pack until the players turn secret mode on (GAMEPLAY.md §3.2). Hidden, not private: this repo is public |
 | `cards[].id` | Unique inside the pack: `"001"`, `"002"`… Never reuse an id for a different card |
 | `cards[].text` | 1–40 characters, no spaces at the start or end, no duplicates in the pack |
 | Size | At least **60 cards** per pack |

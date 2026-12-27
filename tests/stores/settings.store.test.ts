@@ -1,5 +1,5 @@
 // Tests for stores/settings.store.ts: defaults, checking saved values, the phone's language on the
-// first start, packs switched on and off (18+ ones too), never remembering adult packs.
+// first start, packs switched on and off (18+ ones too), secret packs, never remembering adult packs.
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_CARD_COUNT, MIN_CARD_COUNT } from '@/config/game.config'
@@ -17,6 +17,7 @@ const adultPack: PackInfo = {
   description: '',
   version: 1,
   adult: true,
+  secret: false,
   cardCount: 60,
   path: '/src/packs/en/adult-test.json',
 }
@@ -144,6 +145,25 @@ describe('useSettingsStore', () => {
     expect(store.packsOn.map((pack) => pack.id)).toContain('it-movies')
     expect(store.packsOn.every((pack) => pack.language === 'it')).toBe(true)
     expect(store.adultPacksOn.every((pack) => pack.language === 'it')).toBe(true)
+  })
+
+  it('hides secret packs until they are unlocked, then offers them for good', () => {
+    const store = useSettingsStore()
+    const offers = (id: string) =>
+      useSettingsStore().languagePacks.some((pack) => pack.id === id) &&
+      useSettingsStore().packsOn.some((pack) => pack.id === id)
+    store.setUiLocale('it')
+    // Played with it before it became secret: hidden all the same.
+    store.rememberSetup({ packIds: ['it-mangoh'], cardCount: 20, teams: store.settings.teams })
+    expect(offers('it-mangoh')).toBe(false)
+
+    store.setUiLocale('en') // unlocking in one language unlocks every language
+    store.unlockSecretPacks()
+    store.setUiLocale('it')
+    expect(offers('it-mangoh')).toBe(true)
+
+    setActivePinia(createPinia()) // like a reload
+    expect(offers('it-mangoh')).toBe(true)
   })
 
   it('remembers the setup of a game, but never adult packs', () => {

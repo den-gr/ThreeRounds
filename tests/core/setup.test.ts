@@ -36,6 +36,7 @@ function pack(id: string, adult = false): PackInfo {
     description: '',
     version: 1,
     adult,
+    secret: false,
     cardCount: 60,
     path: '',
   }

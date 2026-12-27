@@ -22,11 +22,13 @@ export function findPack(id: string): PackInfo | undefined {
 
 /**
  * The packs to offer for a UI language: its own packs, or the English ones if it has none.
- * For now the card language always follows the UI language (GAMEPLAY §3).
+ * For now the card language always follows the UI language (GAMEPLAY §3). Secret packs are left
+ * out, as if they didn't exist, unless secret mode is on (GAMEPLAY §3.2).
  */
-export function packsForLanguage(language: string): PackInfo[] {
-  const own = packIndex.filter((pack) => pack.language === language)
-  return own.length > 0 ? own : packIndex.filter((pack) => pack.language === DEFAULT_LOCALE)
+export function packsForLanguage(language: string, secretUnlocked: boolean): PackInfo[] {
+  const visible = packIndex.filter((pack) => secretUnlocked || !pack.secret)
+  const own = visible.filter((pack) => pack.language === language)
+  return own.length > 0 ? own : visible.filter((pack) => pack.language === DEFAULT_LOCALE)
 }
 
 async function fetchPack(info: PackInfo): Promise<CardPack | null> {
