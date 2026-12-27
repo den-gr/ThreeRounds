@@ -144,7 +144,8 @@ three-rounds/
 │   │       ├── movies.json           # Italian titles of the same films
 │   │       ├── famous-people.json    # The other English packs in Italian, some cards
 │   │       ├── animals.json          #   replaced by Italian ones (docs/CONTENT.md §2)
-│   │       └── after-dark.json       # 18+ (adult: true)
+│   │       ├── after-dark.json       # 18+ (adult: true)
+│   │       └── mangoh.json           # Italian only: programming and university in Romagna
 │   ├── i18n/                     # UI texts: every user-visible string lives here (see §6.1)
 │   │   ├── index.ts              # t() helper, current locale, fallback to English, phone language match
 │   │   └── locales/
